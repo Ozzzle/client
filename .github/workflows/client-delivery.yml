@@ -71,7 +71,9 @@ jobs:
       - name: Generate Android project from Expo config
         run: npx expo prebuild --platform android --no-install
       - name: Install Android SDK packages
-        run: sdkmanager 'platforms;android-37' 'build-tools;37.0.0' 'ndk;27.1.12297006'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;27.1.12297006'
       - name: Assemble standalone preview APK
         working-directory: android
         # The generated Expo template signs this preview with its debug key.
