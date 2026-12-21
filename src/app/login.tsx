@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { showAuthError } from "@/lib/show-auth-error";
+import { Pressable, Text, View } from "react-native";
 
 import { AccountScreen } from "@/components/auth/account-screen";
 import { AuthInput } from "@/components/auth/auth-input";
@@ -20,7 +21,7 @@ export default function LoginScreen() {
       await signInWithEmail(email.trim(), password);
       router.replace(await resolveNextRoute());
     } catch (error) {
-      Alert.alert(
+      showAuthError(
         "로그인 실패",
         error instanceof Error ? error.message : String(error),
       );
@@ -32,7 +33,7 @@ export default function LoginScreen() {
       const next = await signInWithGoogle();
       if (next) router.replace(next);
     } catch (error) {
-      Alert.alert(
+      showAuthError(
         "구글 로그인 실패",
         error instanceof Error ? error.message : String(error),
       );

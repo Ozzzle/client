@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { auth } from "@/lib/firebase";
 
 const API_URL =
@@ -20,7 +21,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await auth.currentUser?.getIdToken();
   if (!token) throw new Error("로그인이 필요해요");
 
-  const response = await fetch(`${API_URL}${path}`, {
+  const localWeb =
+    __DEV__ &&
+    Platform.OS === "web" &&
+    typeof window !== "undefined" &&
+    ["localhost", "127.0.0.1"].includes(window.location.hostname) &&
+    API_URL === "https://ozzzle.yoon-g.cloud";
+  const base = localWeb ? "/__ozzzle" : API_URL;
+  const response = await fetch(`${base}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
