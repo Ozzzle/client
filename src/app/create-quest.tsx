@@ -22,7 +22,8 @@ import {
   buildQuest,
   categories,
   canPost,
-  formatDay,
+  dayCount,
+  formatDates,
   initialDraft,
   parseTags,
   radiusLabel,
@@ -150,7 +151,7 @@ export default function CreateQuest() {
     description,
     photos,
     spots,
-    day,
+    dates,
     venue,
     category,
     tags,
@@ -162,7 +163,7 @@ export default function CreateQuest() {
     title ||
     description ||
     photos.length ||
-    day ||
+    dates ||
     venue ||
     category ||
     tags ||
@@ -179,7 +180,7 @@ export default function CreateQuest() {
     if (posting.current) return;
     const quest = buildQuest(draft, host);
     if (!quest) {
-      if (day < todayAt(venue?.place)) setDateError(true);
+      if (dates && dates.start < todayAt(venue?.place)) setDateError(true);
       return;
     }
     posting.current = true;
@@ -294,16 +295,25 @@ export default function CreateQuest() {
             {spots + 1} people in total
           </Text>
         </View>
-        <Label name="Date" />
+        <Label
+          name="Date"
+          info={
+            dates
+              ? dates.start === dates.end
+                ? "1 day"
+                : dayCount(dates) + " days"
+              : undefined
+          }
+        />
         <SelectField
-          text={day && formatDay(day, true)}
-          placeholder="Pick a date"
+          text={dates && formatDates(dates)}
+          placeholder="Pick a date or range"
           icon={require("@/assets/images/create/calendar.svg")}
           open={() => setPicker("date")}
         />
-        {(dateError || (!!day && day < today)) && (
+        {(dateError || (dates && dates.start < today)) && (
           <Text style={[v.note, c.error]}>
-            Pick a new date. This day has passed at the quest spot.
+            The start date has passed at the quest spot. Choose a new date.
           </Text>
         )}
         <Label
@@ -371,10 +381,10 @@ export default function CreateQuest() {
       {picker === "date" && (
         <DatePicker
           today={today}
-          value={day}
+          value={dates}
           close={() => setPicker(null)}
           select={(value) => {
-            update({ day: value });
+            update({ dates: value });
             setDateError(false);
             setPicker(null);
           }}
@@ -385,9 +395,9 @@ export default function CreateQuest() {
           value={venue}
           close={() => setPicker(null)}
           select={(next) => {
-            const expired = !!day && day < todayAt(next.place);
+            const expired = !!dates && dates.start < todayAt(next.place);
             setDateError(expired);
-            update({ venue: next, day: expired ? "" : day });
+            update({ venue: next, dates: expired ? undefined : dates });
             setPicker(null);
           }}
         />
