@@ -27,10 +27,12 @@ export function Badge({ type }: { type: Quest["type"] }) {
 export function Card({
   item,
   grid = false,
+  ended = false,
   large = false,
 }: {
   item: Quest;
   grid?: boolean;
+  ended?: boolean;
   large?: boolean;
 }) {
   const { likes, like } = useQuests();
@@ -75,6 +77,7 @@ export function Card({
           {item.title}
         </Text>
         <Text style={s.meta}>
+          {ended ? "Ended · " : ""}
           {item.region} · {date}
         </Text>
       </Pressable>

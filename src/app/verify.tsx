@@ -1,3 +1,4 @@
+import { phase } from "@/components/chat/rooms";
 import { Image } from "expo-image";
 import { Asset } from "expo-asset";
 import * as Picker from "expo-image-picker";
@@ -33,14 +34,17 @@ import { v } from "@/styles/verify";
 type Stage = "start" | "fit" | "note" | "checking";
 export default function Verify() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { entries, active, complete } = useQuests();
+  const { entries, active, complete, chat } = useQuests();
   const q = quests.find((x) => x.id === id);
   const [month] = useState(() => monthName(Date.now()));
   const [stage, setStage] = useState<Stage>("start");
   const [photo, setPhoto] = useState<string | number>();
   const [crop, setCrop] = useState({ ...centered, ratio: 1 });
   const [note, setNote] = useState("");
-  const [demo, setDemo] = useState<boolean>(__DEV__);
+  const group = !!q && q.type !== "Season";
+  const room = chat.rooms[id];
+  const [checkedAt, setCheckedAt] = useState(Date.now);
+  const [demo, setDemo] = useState<boolean>(__DEV__ || group);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [location, setLocation] = useState<{ metres: number; time: number }>();
@@ -65,11 +69,21 @@ export default function Verify() {
     return () => listener.remove();
   }, [stage]);
   const existing = entries.some((e) => e.quest.id === id);
-  if (!q || !active.includes(id) || q.type !== "Season" || existing)
+  if (
+    !q ||
+    !active.includes(id) ||
+    (group &&
+      (!room || !["today", "after"].includes(phase(room, checkedAt)))) ||
+    existing
+  )
     return (
       <View style={[v.root, v.pad, { justifyContent: "center" }]}>
         <Text style={v.title}>
-          {existing ? "Activity already saved" : "Start a season quest first"}
+          {existing
+            ? "Activity already saved"
+            : group
+              ? "Group verification unavailable"
+              : "Start a season quest first"}
         </Text>
         <Action
           title={existing ? "View record" : "Browse quests"}
@@ -188,6 +202,14 @@ export default function Verify() {
       if (!demo && (!location || far || Date.now() - location.time > 120000)) {
         setError("Check your location within 500 m before verifying.");
         setStage("note");
+        return;
+      }
+      if (
+        group &&
+        (!room || !["today", "after"].includes(phase(room, Date.now())))
+      ) {
+        setCheckedAt(Date.now());
+        setStage("start");
         return;
       }
       complete({
@@ -327,6 +349,7 @@ export default function Verify() {
             <View style={{ flex: 1 }} />
             <Pressable
               accessibilityRole="checkbox"
+              disabled={group}
               accessibilityState={{ checked: demo }}
               onPress={() => {
                 setDemo(!demo);

@@ -1,5 +1,5 @@
 import { Image } from "expo-image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -13,38 +13,68 @@ import { Card, Dialog, Rail } from "@/components/explore/cards";
 import { quests, useQuests } from "@/components/explore/quests";
 import { s } from "@/styles/explore";
 
+const defaults = { type: "All", area: "All", level: "All", saved: false };
+const regions = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "NT", "ACT"];
+function findQuests(query: string, filters: typeof defaults, likes: string[]) {
+  const words = query
+    .normalize("NFKC")
+    .toLowerCase()
+    .split(/[\s#,]+/)
+    .filter(Boolean);
+  return quests.filter((q) => {
+    if (
+      (filters.type !== "All" && q.type !== filters.type) ||
+      (filters.area !== "All" && q.region !== filters.area) ||
+      (filters.level !== "All" && q.level !== filters.level) ||
+      (filters.saved && !likes.includes(q.id))
+    )
+      return false;
+    const terms = [
+      q.title,
+      q.area,
+      q.region,
+      q.type,
+      q.level,
+      q.tags,
+      q.description,
+      q.proof,
+      q.date,
+      { Season: "시즌", Local: "현지인 로컬", Tourist: "관광객" }[q.type],
+    ]
+      .join(" ")
+      .toLowerCase();
+    return words.every((word) =>
+      regions.includes(word.toUpperCase())
+        ? word.toUpperCase() === q.region
+        : terms.includes(word),
+    );
+  });
+}
 export default function QuestScreen() {
   const insets = useSafeAreaInsets();
   const { likes } = useQuests();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState("All");
-  const [area, setArea] = useState("All");
-  const [level, setLevel] = useState("All");
-  const [saved, setSaved] = useState(false);
-  const words = search.toLowerCase().replaceAll("#", "").trim().split(/\s+/);
-  const filtered = Boolean(
-    words[0] || type !== "All" || area !== "All" || level !== "All" || saved,
-  );
-  const matches = quests.filter(
-    (q) =>
-      (type === "All" || q.type === type) &&
-      (area === "All" || q.region === area) &&
-      (level === "All" || q.level === level) &&
-      (!saved || likes.includes(q.id)) &&
-      words.every((word) =>
-        [q.title, q.area, q.region, q.level, q.type, q.tags, q.description]
-          .join(" ")
-          .toLowerCase()
-          .includes(word),
-      ),
-  );
+  const [filters, setFilters] = useState(defaults);
+  const [draft, setDraft] = useState(defaults);
+  const { type, area, level, saved } = draft;
+  const resultList = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const applied = [
+    filters.type,
+    filters.area,
+    filters.level,
+    filters.saved ? "Liked only" : "All",
+  ].filter((v) => v !== "All");
+  const filtered = !!search.trim() || applied.length > 0;
+  const matches = findQuests(search, filters, likes);
+  const preview = open ? findQuests(search, draft, likes) : matches;
+  function top() {
+    resultList.current?.scrollTo({ y: 0, animated: false });
+  }
   function reset() {
-    setType("All");
-    setArea("All");
-    setLevel("All");
-    setSaved(false);
     setSearch("");
+    setFilters(defaults);
+    top();
   }
   function options(
     values: string[],
@@ -93,14 +123,27 @@ export default function QuestScreen() {
             accessibilityLabel="Search quests"
             placeholderTextColor="#787878"
             value={search}
-            onChangeText={setSearch}
+            onChangeText={(value) => {
+              setSearch(value);
+              top();
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            onSubmitEditing={() => {
+              top();
+              Keyboard.dismiss();
+            }}
             returnKeyType="search"
           />
           {search !== "" && (
             <Pressable
               hitSlop={8}
+              accessibilityRole="button"
               accessibilityLabel="Clear search"
-              onPress={() => setSearch("")}
+              onPress={() => {
+                setSearch("");
+                top();
+              }}
             >
               <Text style={s.title}>×</Text>
             </Pressable>
@@ -115,10 +158,11 @@ export default function QuestScreen() {
             justifyContent: "center",
             alignItems: "center",
             borderRadius: 26,
-            backgroundColor: filtered ? "#fff3df" : "transparent",
+            backgroundColor: applied.length ? "#fff3df" : "transparent",
           }}
           onPress={() => {
             Keyboard.dismiss();
+            setDraft(filters);
             setOpen(true);
           }}
         >
@@ -129,6 +173,7 @@ export default function QuestScreen() {
         </Pressable>
       </View>
       <ScrollView
+        ref={resultList}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -148,10 +193,15 @@ export default function QuestScreen() {
             <Text style={s.title}>
               {matches.length} {matches.length === 1 ? "quest" : "quests"}
             </Text>
-            <Pressable onPress={reset}>
+            <Pressable accessibilityRole="button" onPress={reset}>
               <Text style={s.body}>Reset</Text>
             </Pressable>
           </View>
+        )}
+        {applied.length > 0 && (
+          <Text style={[s.muted, { marginHorizontal: 20, marginBottom: 14 }]}>
+            {applied.join(" · ")}
+          </Text>
         )}
         <View
           style={{
@@ -174,34 +224,55 @@ export default function QuestScreen() {
       </ScrollView>
       {open && (
         <Dialog close={() => setOpen(false)}>
-          <Text style={s.title}>Filters</Text>
+          <View style={s.between}>
+            <Text style={s.title}>Filters</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cancel filters"
+              onPress={() => setOpen(false)}
+              hitSlop={10}
+            >
+              <Text style={s.title}>×</Text>
+            </Pressable>
+          </View>
           <Text style={s.muted}>Quest type</Text>
-          {options(["All", "Season", "Local", "Tourist"], type, setType)}
+          {options(["All", "Season", "Local", "Tourist"], type, (value) =>
+            setDraft({ ...draft, type: value }),
+          )}
           <Text style={s.muted}>Area</Text>
-          {options(
-            ["All", "NSW", "VIC", "QLD", "WA", "SA", "TAS", "NT", "ACT"],
-            area,
-            setArea,
+          {options(["All", ...regions], area, (value) =>
+            setDraft({ ...draft, area: value }),
           )}
           <Text style={s.muted}>Difficulty</Text>
-          {options(["All", "Easy", "Moderate", "Challenge"], level, setLevel)}
+          {options(["All", "Easy", "Moderate", "Challenge"], level, (value) =>
+            setDraft({ ...draft, level: value }),
+          )}
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: saved }}
             style={[s.chip, saved && s.selected]}
-            onPress={() => setSaved(!saved)}
+            onPress={() => setDraft({ ...draft, saved: !saved })}
           >
             <Text style={s.body}>{saved ? "✓ " : ""}Liked only</Text>
           </Pressable>
           <View style={s.row}>
-            <Pressable style={[s.button, s.outline]} onPress={reset}>
+            <Pressable
+              accessibilityRole="button"
+              style={[s.button, s.outline]}
+              onPress={() => setDraft(defaults)}
+            >
               <Text style={s.body}>Reset</Text>
             </Pressable>
             <Pressable
               style={[s.button, { flex: 1 }]}
-              onPress={() => setOpen(false)}
+              accessibilityRole="button"
+              onPress={() => {
+                setFilters(draft);
+                setOpen(false);
+                top();
+              }}
             >
-              <Text style={s.btnText}>Show {matches.length}</Text>
+              <Text style={s.btnText}>Show {preview.length}</Text>
             </Pressable>
           </View>
         </Dialog>

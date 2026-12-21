@@ -4,58 +4,27 @@ import { Piece } from "@/components/explore/piece";
 import { codes, monthPieces } from "@/components/explore/verification";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, View, Text } from "react-native";
+import { Pressable, ScrollView, View, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Dialog, More, Rail } from "@/components/explore/cards";
+import { Dialog, More } from "@/components/explore/cards";
 import { quests, useQuests } from "@/components/explore/quests";
 import { s } from "@/styles/explore";
 
 import { h } from "@/styles/home";
-const months =
-  "January February March April May June July August September October November December".split(
-    " ",
-  );
+import { MonthSheet, months } from "@/components/explore/month-sheet";
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { entries, selectedMonth, setMonth } = useQuests();
-  const year = new Date().getFullYear();
+  const { entries, selectedMonth, selectedYear: year } = useQuests();
+  const now = new Date();
   const month = months[selectedMonth];
   const pieces = monthPieces(entries, new Date(year, selectedMonth, 1));
-  const records = entries.filter(
-    (e) =>
-      new Date(e.time).getFullYear() === year &&
-      new Date(e.time).getMonth() === selectedMonth,
-  );
+  const otherMonth =
+    year !== now.getFullYear() || selectedMonth !== now.getMonth();
 
-  const [panel, setPanel] = useState<
-    "Month" | "Notifications" | "My activities" | null
-  >(null);
+  const [panel, setPanel] = useState<"Month" | "Notifications" | null>(null);
   const close = () => setPanel(null);
   // Only verified activities should populate the map.
   const verifiedCount = pieces.size;
-  const list = (all: boolean) =>
-    (all ? entries : records).map(({ quest: q, photo, demo }) => (
-      <Pressable
-        key={q.id}
-        style={[s.row, { gap: 12 }]}
-        onPress={() => {
-          close();
-          router.push({ pathname: "/record", params: { id: q.id } });
-        }}
-      >
-        <Image
-          source={photo}
-          style={{ width: 66, height: 54, borderRadius: 10 }}
-        />
-        <View style={{ flex: 1 }}>
-          <Text style={s.body}>{q.title}</Text>
-          <Text style={s.muted}>
-            {demo ? "Demo · " : ""}
-            {q.area} ({q.region})
-          </Text>
-        </View>
-      </Pressable>
-    ));
   return (
     <ScrollView
       style={[s.screen, { backgroundColor: "#fafafa" }]}
@@ -87,7 +56,7 @@ export default function HomeScreen() {
           style={[
             s.row,
             {
-              marginTop: 8,
+              marginTop: 2,
               paddingLeft: 12,
               height: 32,
               alignSelf: "flex-start",
@@ -96,7 +65,8 @@ export default function HomeScreen() {
           ]}
         >
           <Text style={[s.body, { fontFamily: "PoppinsMedium" }]}>
-            {month.slice(0, 3)}
+            {month}
+            {year !== now.getFullYear() ? " " + year : ""}
           </Text>
           <Image
             source={require("@/assets/images/explore/down.svg")}
@@ -111,7 +81,7 @@ export default function HomeScreen() {
             maxWidth: 359,
             alignSelf: "center",
             aspectRatio: 359 / 335,
-            marginTop: -14,
+            marginTop: -8,
           }}
         >
           {regions.map(({ source, bounds }, i) => {
@@ -151,20 +121,17 @@ export default function HomeScreen() {
               </View>
             );
           })}
-          <Text
-            style={[
-              s.muted,
-              {
-                fontSize: 14,
-                lineHeight: 17,
-                position: "absolute",
-                bottom: 5,
-                alignSelf: "center",
-              },
-            ]}
-          >
-            {verifiedCount} / {regions.length} regions
-          </Text>
+          <View style={h.progress} pointerEvents="none">
+            <Text style={[s.muted, { fontSize: 14, lineHeight: 19 }]}>
+              <Text style={{ color: "#2e2e2e", fontFamily: "InterMedium" }}>
+                {verifiedCount}
+              </Text>{" "}
+              / {regions.length} regions
+            </Text>
+            {otherMonth && !verifiedCount && (
+              <Text style={h.hint}>No pieces this month</Text>
+            )}
+          </View>
         </View>
       </View>
       <View
@@ -172,100 +139,90 @@ export default function HomeScreen() {
           flexGrow: 1,
           marginTop: 31,
           paddingVertical: 32,
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
+          borderTopLeftRadius: 22,
+          borderTopRightRadius: 22,
           backgroundColor: "#fefefe",
           boxShadow: "0 -4px 18px rgba(0,0,0,.045)",
         }}
       >
         <View style={[s.between, h.heading]}>
-          <Text style={h.title}>Summer Christmas</Text>
+          <Text style={s.title}>Popular activities</Text>
           <More label="See all" onPress={() => router.push("/quest")} />
         </View>
-        <Rail items={quests.slice(0, 3)} large />
-        <View style={[s.section, { marginTop: 60, gap: 16 }]}>
-          <View style={s.between}>
-            <Text style={s.title}>My activities</Text>
-            <More label="View all" onPress={() => setPanel("My activities")} />
-          </View>
-          {records.length ? (
-            list(false)
-          ) : (
-            <View style={s.empty}>
-              <Text style={s.muted}>Verified activities show up here</Text>
-            </View>
-          )}
+        <View style={{ flexDirection: "row", paddingHorizontal: 20, gap: 10 }}>
+          {[...quests]
+            .sort((a, b) => b.likes - a.likes)
+            .slice(0, 2)
+            .map((q) => (
+              <Pressable
+                accessibilityRole="button"
+                style={{ flex: 1 }}
+                key={q.id}
+                onPress={() =>
+                  router.push({ pathname: "/activity", params: { id: q.id } })
+                }
+              >
+                <PhotoTile photo={q.photo} type={q.type} />
+                <Text style={h.cardTitle}>{q.title}</Text>
+                <Text style={s.meta}>
+                  {q.area} ·{" "}
+                  {q.date.includes(" – ")
+                    ? "until " + q.date.split(" – ")[1]
+                    : q.date}
+                </Text>
+              </Pressable>
+            ))}
         </View>
+        <Text
+          style={[
+            s.title,
+            { marginHorizontal: 20, marginTop: 34, marginBottom: 14 },
+          ]}
+        >
+          My activities
+        </Text>
+        {entries.length ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
+          >
+            {entries.map(({ quest: q, photo, time }) => (
+              <Pressable
+                accessibilityRole="button"
+                key={q.id}
+                style={{ width: 153 }}
+                onPress={() =>
+                  router.push({ pathname: "/record", params: { id: q.id } })
+                }
+              >
+                <PhotoTile photo={photo} type={q.type} />
+                <Text style={[h.cardTitle, { fontSize: 14, lineHeight: 18 }]}>
+                  {q.title}
+                </Text>
+                <Text style={[s.meta, { fontSize: 12 }]}>
+                  {q.area} ·{" "}
+                  {new Date(time).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                  })}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : (
+          <View style={[s.empty, { marginHorizontal: 20 }]}>
+            <Text style={s.muted}>Verified activities show up here</Text>
+          </View>
+        )}
       </View>
       {panel === "Month" ? (
-        <Modal transparent animationType="fade" onRequestClose={close}>
-          <View style={h.dim}>
-            <Pressable
-              accessibilityLabel="Dismiss"
-              onPress={close}
-              style={{ position: "absolute", inset: 0 }}
-            />
-            <View style={h.dialog}>
-              <ScrollView contentContainerStyle={{ padding: 20, gap: 10 }}>
-                <View style={[s.between, { marginBottom: 6 }]}>
-                  <Text style={h.title}>Select month · {year}</Text>
-                  <Pressable
-                    accessibilityLabel="Close"
-                    accessibilityRole="button"
-                    onPress={close}
-                    style={h.circle}
-                  >
-                    <Text style={h.cross}>×</Text>
-                  </Pressable>
-                </View>
-                {[0, 4, 8].map((start) => (
-                  <View key={start} style={{ flexDirection: "row", gap: 8 }}>
-                    {months.slice(start, start + 4).map((name, i) => {
-                      const index = start + i;
-                      const active = selectedMonth === index;
-                      return (
-                        <Pressable
-                          key={name}
-                          accessibilityRole="button"
-                          accessibilityLabel={name}
-                          accessibilityState={{ selected: active }}
-                          onPress={() => {
-                            setMonth(index);
-                            close();
-                          }}
-                          style={({ pressed }) => [
-                            h.month,
-                            active && h.filled,
-                            pressed && { opacity: 0.7 },
-                          ]}
-                        >
-                          <Text
-                            style={[h.lead, active && { color: "#332309" }]}
-                          >
-                            {name.slice(0, 3)}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ))}
-              </ScrollView>
-            </View>
-          </View>
-        </Modal>
+        <MonthSheet close={close} />
       ) : (
         panel && (
           <Dialog close={close}>
-            <Text style={s.title}>{panel}</Text>
-            {panel === "My activities" && entries.length ? (
-              list(true)
-            ) : (
-              <Text style={s.muted}>
-                {panel === "Notifications"
-                  ? "No notifications yet."
-                  : "Verified activities show up here"}
-              </Text>
-            )}
+            <Text style={s.title}>Notifications</Text>
+            <Text style={s.muted}>No notifications yet.</Text>
             <Pressable style={s.button} onPress={close}>
               <Text style={s.btnText}>Close</Text>
             </Pressable>
@@ -273,5 +230,36 @@ export default function HomeScreen() {
         )
       )}
     </ScrollView>
+  );
+}
+function PhotoTile({
+  photo,
+  type,
+}: {
+  photo: string | number;
+  type: "Local" | "Tourist" | "Season";
+}) {
+  return (
+    <View style={h.cover}>
+      <Image
+        source={photo}
+        contentFit="cover"
+        style={{ position: "absolute", inset: 0 }}
+      />
+      <View
+        style={[
+          h.badge,
+          {
+            backgroundColor: {
+              Local: "#ffca68",
+              Season: "#f4a107",
+              Tourist: "#599eff",
+            }[type],
+          },
+        ]}
+      >
+        <Text style={h.badgeText}>{type}</Text>
+      </View>
+    </View>
   );
 }

@@ -1,3 +1,5 @@
+import { useDemoRooms, phase } from "../chat/rooms";
+import type { Quest } from "./december";
 import {
   createContext,
   useEffect,
@@ -10,36 +12,60 @@ import type { Entry } from "./verification";
 import { auth } from "@/lib/firebase";
 export { quests, type Quest } from "./december";
 function usePreview() {
+  const chat = useDemoRooms();
+  const clearChat = chat.clear;
+  function startDemo(q: Quest) {
+    if (q.type === "Season") return;
+    setActive((ids) => (ids.includes(q.id) ? ids : [...ids, q.id]));
+    chat.accept(q);
+  }
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [selectedMonth, setMonth] = useState(() => new Date().getMonth());
+  const [period, setPeriod] = useState(() => new Date());
+  const selectedMonth = period.getMonth();
+  const selectedYear = period.getFullYear();
+  function setMonth(month: number, year = new Date().getFullYear()) {
+    setPeriod(new Date(year, month, 1));
+  }
   const [likes, setLikes] = useState<string[]>([]);
   const [active, setActive] = useState<string[]>([]);
   useEffect(
     () =>
       auth.onAuthStateChanged(() => {
+        clearChat();
         setEntries([]);
         setLikes([]);
         setActive([]);
         setMonth(new Date().getMonth());
       }),
-    [],
+    [clearChat],
   );
   function complete(record: Entry) {
-    if (!active.includes(record.quest.id) || record.quest.type !== "Season")
+    if (
+      !active.includes(record.quest.id) ||
+      (record.quest.type !== "Season" &&
+        (!record.demo ||
+          !chat.rooms[record.quest.id] ||
+          !["today", "after"].includes(
+            phase(chat.rooms[record.quest.id], Date.now()),
+          )))
+    )
       return;
     setEntries((old) =>
       old.some((x) => x.quest.id === record.quest.id) ? old : [record, ...old],
     );
-    setMonth(new Date(record.time).getMonth());
+    setPeriod(new Date(record.time));
     setActive((old) => old.filter((x) => x !== record.quest.id));
   }
   function toggle(ids: string[], id: string) {
     return ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
   }
   return {
+    chat,
+    startDemo,
     entries,
     complete,
     selectedMonth,
+    selectedYear,
     setMonth,
     likes,
     active,
