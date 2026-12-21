@@ -1,60 +1,239 @@
+import { Image } from "expo-image";
 import { router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { Alert, Pressable, Text, View } from "react-native";
-
-import { signOutAll, withdraw } from "@/lib/auth";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Dialog } from "@/components/explore/cards";
+import { EditProfile } from "@/components/profile/edit-profile";
+import { Action } from "@/components/explore/flow";
+import { fetchMe, type ServerUser } from "@/lib/api";
+import { signOutAll } from "@/lib/auth";
 import { auth } from "@/lib/firebase";
-import { styles } from "@/styles/profile";
+import { s } from "@/styles/explore";
+import { styles as p } from "@/styles/profile";
+
+function useAccount() {
+  const [account, setAccount] = useState(auth.currentUser);
+  const [profile, setProfile] = useState<ServerUser>();
+  const [state, setState] = useState<"loading" | "error" | "ready">("loading");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let current = true;
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
+      setAccount(user);
+      setProfile(undefined);
+      if (!user) {
+        setState("ready");
+        return;
+      }
+      setState("loading");
+      try {
+        const data = await fetchMe();
+        if (current && auth.currentUser?.uid === user.uid) {
+          setProfile(data.user);
+          setState("ready");
+        }
+      } catch {
+        if (current && auth.currentUser?.uid === user.uid) setState("error");
+      }
+    });
+    return () => {
+      current = false;
+      unsubscribe();
+    };
+  }, [retry]);
+  return {
+    account,
+    profile,
+    setProfile,
+    state,
+    reload: () => setRetry((n) => n + 1),
+  };
+}
 
 export default function ProfileScreen() {
-  const handleLogout = async () => {
-    try {
-      await signOutAll();
-      router.replace("/login");
-    } catch (error) {
-      Alert.alert(
-        "로그아웃 실패",
-        error instanceof Error ? error.message : String(error),
-      );
+  const data = useAccount();
+  return <ProfileContent key={data.account?.uid ?? "guest"} {...data} />;
+}
+function ProfileContent({
+  account,
+  profile,
+  setProfile,
+  state,
+  reload,
+}: ReturnType<typeof useAccount>) {
+  const insets = useSafeAreaInsets();
+  const [panel, setPanel] = useState<"edit" | "logout" | null>(null);
+
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const close = () => {
+    if (!busy) {
+      setPanel(null);
+      setError(false);
     }
   };
-
-  const handleWithdraw = () => {
-    Alert.alert(
-      "회원탈퇴",
-      "계정과 모든 데이터가 삭제되고 되돌릴 수 없어요. 탈퇴할까요?",
-      [
-        { text: "취소", style: "cancel" },
-        {
-          text: "탈퇴",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await withdraw();
-              router.replace("/login");
-            } catch (error) {
-              Alert.alert(
-                "탈퇴 실패",
-                error instanceof Error ? error.message : String(error),
-              );
-            }
-          },
-        },
-      ],
+  const name =
+    profile?.name?.trim() ||
+    account?.displayName ||
+    account?.email?.split("@")[0] ||
+    (state === "loading" ? "…" : "Guest");
+  const photo = profile?.photoUrl || account?.photoURL;
+  const fields = [
+    ["Area", profile?.regionId != null ? "Region " + profile.regionId : null],
+    ["Bio", profile?.bio],
+  ];
+  async function leave() {
+    if (busy || !account || auth.currentUser?.uid !== account.uid) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await signOutAll();
+      setPanel(null);
+      router.replace("/login");
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function menu(label: string, open: () => void) {
+    return (
+      <Pressable
+        key={label}
+        accessibilityRole="button"
+        onPress={open}
+        style={({ pressed }) => [
+          s.between,
+          p.menu,
+          pressed && { opacity: 0.55 },
+        ]}
+      >
+        <Text style={s.body}>{label}</Text>
+        <View style={s.row}>
+          <Image
+            source={require("@/assets/images/explore/right.svg")}
+            style={{ width: 16, height: 16 }}
+          />
+        </View>
+      </Pressable>
     );
-  };
-
+  }
   return (
-    <View style={styles.container}>
-      <StatusBar style="dark" />
-      <Text style={styles.title}>Profile</Text>
-      <Text style={styles.email}>{auth.currentUser?.email}</Text>
-      <Pressable style={styles.logout} onPress={handleLogout}>
-        <Text style={styles.logoutText}>Logout</Text>
-      </Pressable>
-      <Pressable onPress={handleWithdraw}>
-        <Text style={styles.withdrawText}>회원탈퇴</Text>
-      </Pressable>
-    </View>
+    <ScrollView
+      style={s.screen}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{
+        paddingTop: insets.top + 8,
+        paddingHorizontal: 20,
+        paddingBottom: 32,
+      }}
+    >
+      <Text style={p.title}>Profile</Text>
+      <View style={p.identity}>
+        {photo ? (
+          <Image source={photo} style={p.avatar} />
+        ) : (
+          <View style={p.avatar}>
+            <Text style={p.initial}>{Array.from(name)[0]?.toUpperCase()}</Text>
+          </View>
+        )}
+        <Text style={p.name}>{name}</Text>
+        {profile?.type && (
+          <Text style={[p.badge, profile.type === "LOCAL" && p.local]}>
+            {profile.type === "LOCAL" ? "Local" : "Tourist"}
+          </Text>
+        )}
+      </View>
+      <View style={p.details}>
+        {fields.map(([label, value]) => (
+          <View key={label}>
+            <Text style={p.label}>{label}</Text>
+            <Text style={s.body}>
+              {value ||
+                (state === "loading"
+                  ? "…"
+                  : state === "error"
+                    ? "Unavailable"
+                    : "Not set")}
+            </Text>
+          </View>
+        ))}
+        {state === "error" && (
+          <Pressable accessibilityRole="button" onPress={reload}>
+            <Text style={p.link}>Could not load profile. Try again</Text>
+          </Pressable>
+        )}
+      </View>
+      <View style={{ marginTop: 12 }}>
+        {profile && menu("Edit profile", () => setPanel("edit"))}
+        {menu("All quests", () => router.push("/my-quests"))}
+        {menu("Liked quests", () =>
+          router.push({ pathname: "/my-quests", params: { view: "liked" } }),
+        )}
+      </View>
+      {account ? (
+        <View style={p.account}>
+          <Text style={p.label}>Signed in as</Text>
+          <Text style={s.body}>
+            {profile?.email || account.email || "No email"}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            style={p.logout}
+            onPress={() => setPanel("logout")}
+          >
+            <Text style={p.link}>Log out</Text>
+          </Pressable>
+        </View>
+      ) : (
+        state === "ready" && (
+          <Pressable
+            accessibilityRole="button"
+            style={p.logout}
+            onPress={() => router.push("/login")}
+          >
+            <Text style={p.link}>Log in</Text>
+          </Pressable>
+        )
+      )}
+      {panel === "edit" && account && profile && (
+        <EditProfile
+          uid={account.uid}
+          user={profile}
+          close={close}
+          saved={(updated) => {
+            setProfile(updated);
+            close();
+          }}
+        />
+      )}
+      {panel === "logout" && (
+        <Dialog close={close}>
+          <Text style={s.title}>Log out?</Text>
+          <Text style={s.muted}>
+            Your demo activities and likes will be cleared on this device.
+          </Text>
+          {error && (
+            <Text style={p.warning}>Could not log out. Please try again.</Text>
+          )}
+          <View style={s.row}>
+            <Action
+              flex
+              secondary
+              title="Cancel"
+              disabled={busy}
+              press={close}
+            />
+            <Action
+              flex
+              title={busy ? "Logging out…" : "Log out"}
+              disabled={busy}
+              press={leave}
+            />
+          </View>
+        </Dialog>
+      )}
+    </ScrollView>
   );
 }

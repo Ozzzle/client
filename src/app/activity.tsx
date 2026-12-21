@@ -18,9 +18,12 @@ function back() {
 }
 
 export default function Activity() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, fromChat } = useLocalSearchParams<{
+    id: string;
+    fromChat?: string;
+  }>();
   const q = quests.find((item) => item.id === id);
-  const { likes, active, join, like } = useQuests();
+  const { entries, likes, active, join, like, chat, startDemo } = useQuests();
   const [request, setRequest] = useState(false);
   const insets = useSafeAreaInsets();
   if (!q)
@@ -33,6 +36,8 @@ export default function Activity() {
   const season = q.type === "Season",
     joined = active.includes(q.id),
     liked = likes.includes(q.id);
+  const room = chat.rooms[q.id];
+  const verified = entries.some((e) => e.quest.id === q.id);
   const others = quests
     .filter((item) => item.id !== q.id)
     .sort(
@@ -84,6 +89,31 @@ export default function Activity() {
           <Badge type={q.type} />
         </View>
         <View style={[s.section, { marginTop: 24, gap: 12 }]}>
+          {verified ? (
+            <Pressable
+              onPress={() =>
+                router.push({ pathname: "/record", params: { id: q.id } })
+              }
+              style={{
+                padding: 14,
+                borderRadius: 14,
+                backgroundColor: "#fff6e8",
+              }}
+            >
+              <Text style={[s.muted, { color: "#855317" }]}>
+                You finished this quest · View my record ›
+              </Text>
+            </Pressable>
+          ) : joined && season ? (
+            <Text
+              style={[
+                s.muted,
+                { backgroundColor: "#fff6e8", padding: 12, borderRadius: 12 },
+              ]}
+            >
+              In progress · {q.date}
+            </Text>
+          ) : null}
           <Text
             style={[
               s.title,
@@ -137,47 +167,51 @@ export default function Activity() {
           <View style={[s.section, { marginTop: 36, gap: 10 }]}>
             <View style={s.between}>
               <Text style={s.title}>Members</Text>
-              <Text style={s.muted}>2/4</Text>
+              <Text style={s.muted}>{room ? "3/4" : "2/4"}</Text>
             </View>
-            {["Sadie", "David"].map((name, i) => (
-              <View key={name} style={[s.row, { gap: 8 }]}>
-                <View
-                  style={{
-                    width: 58,
-                    height: 58,
-                    borderRadius: 29,
-                    backgroundColor: "#aaa",
-                  }}
-                >
-                  {i === 0 && (
-                    <Text
-                      style={{
-                        position: "absolute",
-                        bottom: 0,
-                        right: 0,
-                        backgroundColor: orange,
-                        color: "white",
-                        borderRadius: 10,
-                        width: 20,
-                        lineHeight: 20,
-                        textAlign: "center",
-                      }}
-                    >
-                      H
+            {(room ? ["Sadie", "David", "You"] : ["Sadie", "David"]).map(
+              (name, i) => (
+                <View key={name} style={[s.row, { gap: 8 }]}>
+                  <View
+                    style={{
+                      width: 58,
+                      height: 58,
+                      borderRadius: 29,
+                      backgroundColor: "#aaa",
+                    }}
+                  >
+                    {i === 0 && (
+                      <Text
+                        style={{
+                          position: "absolute",
+                          bottom: 0,
+                          right: 0,
+                          backgroundColor: orange,
+                          color: "white",
+                          borderRadius: 10,
+                          width: 20,
+                          lineHeight: 20,
+                          textAlign: "center",
+                        }}
+                      >
+                        H
+                      </Text>
+                    )}
+                  </View>
+                  <View>
+                    <Text style={[s.body, { fontFamily: "InterMedium" }]}>
+                      {name}{" "}
+                      <Text style={{ fontSize: 13, color: orange }}>
+                        {i === 0 ? q.type : i === 1 ? "Local" : ""}
+                      </Text>
                     </Text>
-                  )}
-                </View>
-                <View>
-                  <Text style={[s.body, { fontFamily: "InterMedium" }]}>
-                    {name}{" "}
-                    <Text style={{ fontSize: 13, color: orange }}>
-                      {i === 0 ? q.type : "Local"}
+                    <Text style={s.body}>
+                      {i === 2 ? "Joined · Demo" : "Hello! I’m " + name + "."}
                     </Text>
-                  </Text>
-                  <Text style={s.body}>Hello! I’m {name}.</Text>
+                  </View>
                 </View>
-              </View>
-            ))}
+              ),
+            )}
           </View>
         )}
         <View
@@ -198,6 +232,20 @@ export default function Activity() {
           <Rail items={others} />
         </View>
       </ScrollView>
+      {joined && !season && !room && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            startDemo(q);
+            router.push({ pathname: "/room", params: { id: q.id } });
+          }}
+          style={{ padding: 12, alignItems: "center" }}
+        >
+          <Text style={[s.body, { color: "#975604" }]}>
+            Demo · Simulate host acceptance
+          </Text>
+        </Pressable>
+      )}
       <View style={[s.footer, { paddingBottom: insets.bottom + 14 }]}>
         <Pressable
           accessibilityRole="button"
@@ -216,7 +264,41 @@ export default function Activity() {
           />
           <Text style={s.body}>{q.likes + Number(liked)}</Text>
         </Pressable>
-        {joined ? (
+        {room ? (
+          <Pressable
+            accessibilityRole="button"
+            style={[s.button, { flex: 1 }]}
+            onPress={() =>
+              fromChat && router.canGoBack()
+                ? router.back()
+                : router.push({ pathname: "/room", params: { id: q.id } })
+            }
+          >
+            <Text style={s.btnText}>Open chat</Text>
+          </Pressable>
+        ) : verified ? (
+          <View style={[s.button, { flex: 1, backgroundColor: "#eeeeee" }]}>
+            <Text style={s.muted}>Verified</Text>
+          </View>
+        ) : joined && season ? (
+          <>
+            <Pressable
+              style={[s.button, s.outline, { flex: 1 }]}
+              onPress={() => join(q.id)}
+            >
+              <Text style={s.body}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={[s.button, { flex: 1 }]}
+              onPress={() =>
+                router.push({ pathname: "/verify", params: { id: q.id } })
+              }
+            >
+              <Text style={s.btnText}>Verify</Text>
+            </Pressable>
+          </>
+        ) : joined ? (
           <>
             <View
               style={[
@@ -230,7 +312,7 @@ export default function Activity() {
                 source={require("@/assets/images/explore/clock.svg")}
                 style={{ width: 24, height: 24 }}
               />
-              <Text style={s.muted}>{season ? "In progress" : "Pending"}</Text>
+              <Text style={s.muted}>Pending</Text>
             </View>
             <Pressable style={s.button} onPress={() => join(q.id)}>
               <Text style={s.btnText}>Cancel</Text>

@@ -1,42 +1,81 @@
 import { StyleSheet } from "react-native";
-
-import { AuthColors, AuthFonts } from "@/constants/auth-theme";
-
 export const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  title: {
+    fontFamily: "PoppinsSemiBold",
+    fontSize: 26,
+    lineHeight: 34,
+    letterSpacing: -0.2,
+    color: "#2e2e2e",
+    marginBottom: 28,
+  },
+  identity: { alignItems: "center", marginBottom: 18 },
+  avatar: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: "#f3a6a0",
     alignItems: "center",
     justifyContent: "center",
-    gap: 24,
-    backgroundColor: AuthColors.background,
   },
-  title: {
-    fontFamily: AuthFonts.regular,
-    fontSize: 16,
-    color: AuthColors.text,
+  initial: {
+    fontFamily: "PoppinsMedium",
+    fontSize: 41.6,
+    lineHeight: 62,
+    color: "white",
   },
-  email: {
-    fontFamily: AuthFonts.regular,
+  name: {
+    fontFamily: "PoppinsSemiBold",
+    fontSize: 22,
+    lineHeight: 27,
+    letterSpacing: -0.3,
+    color: "#2e2e2e",
+    textAlign: "center",
+    marginTop: 14,
+  },
+  badge: {
+    fontFamily: "InterMedium",
     fontSize: 14,
-    color: AuthColors.placeholder,
+    lineHeight: 17,
+    backgroundColor: "#549bff",
+    color: "white",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 99,
+    overflow: "hidden",
+    marginTop: 10,
   },
-  logout: {
-    paddingHorizontal: 32,
-    paddingVertical: 14,
-    borderRadius: 12,
+  local: { backgroundColor: "#ffca68", color: "#452c09" },
+  details: {
+    gap: 12,
+    padding: 18,
+    borderRadius: 16,
+    backgroundColor: "#faf8f5",
+  },
+  label: {
+    fontFamily: "InterRegular",
+    fontSize: 13,
+    lineHeight: 20,
+    color: "#787878",
+  },
+  menu: { minHeight: 50, borderBottomWidth: 1, borderBottomColor: "#f1efeb" },
+  account: { marginTop: 22, gap: 3 },
+  logout: { alignSelf: "flex-start", paddingVertical: 14 },
+  input: {
     borderWidth: 1,
-    borderColor: AuthColors.border,
-    backgroundColor: AuthColors.white,
-  },
-  logoutText: {
-    fontFamily: AuthFonts.semiBold,
+    borderColor: "#dedede",
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontFamily: "InterRegular",
     fontSize: 16,
-    color: AuthColors.primary,
+    color: "#2e2e2e",
   },
-  withdrawText: {
-    fontFamily: AuthFonts.regular,
-    fontSize: 14,
-    color: AuthColors.placeholder,
-    textDecorationLine: "underline",
+  link: {
+    fontFamily: "InterMedium",
+    color: "#245DA6",
+    fontSize: 15,
+    lineHeight: 24,
   },
+
+  warning: { fontFamily: "InterMedium", color: "#ad3434" },
 });

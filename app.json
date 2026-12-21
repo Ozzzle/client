@@ -25,6 +25,21 @@
     },
     "plugins": [
       "expo-router",
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a quest verification photo.",
+          "photosPermission": "Select one quest verification photo.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Check if you are within 500 m of the quest spot."
+        }
+      ],
       "@react-native-google-signin/google-signin",
       [
         "expo-splash-screen",
