@@ -1,3 +1,4 @@
+import { HostedDetail } from "@/components/create/hosted-detail";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -23,9 +24,12 @@ export default function Activity() {
     fromChat?: string;
   }>();
   const q = quests.find((item) => item.id === id);
-  const { entries, likes, active, join, like, chat, startDemo } = useQuests();
+  const { hosted, entries, likes, active, join, like, chat, startDemo } =
+    useQuests();
   const [request, setRequest] = useState(false);
   const insets = useSafeAreaInsets();
+  const mine = hosted.find((item) => item.id === id);
+  if (mine) return <HostedDetail key={mine.id} quest={mine} back={back} />;
   if (!q)
     return (
       <View style={[s.screen, { justifyContent: "center", padding: 20 }]}>

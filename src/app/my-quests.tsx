@@ -1,3 +1,4 @@
+import { todayAt, type Listing } from "@/components/create/model";
 import { useState } from "react";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -20,7 +21,8 @@ const months =
     " ",
   );
 // The December preview includes an event starting in November and another ending in January.
-function ended(q: Quest) {
+function ended(q: Listing) {
+  if ("host" in q) return q.day < todayAt(q.place);
   const lastDay: Record<string, number> = {
     lights: 27,
     harbour: 26,
@@ -44,7 +46,8 @@ function Empty({ message }: { message: string }) {
 }
 export default function MyQuests() {
   const liked = useLocalSearchParams<{ view?: string }>().view === "liked";
-  const { likes, active, entries, selectedMonth, chat } = useQuests();
+  const { likes, active, entries, selectedMonth, chat, listings, hosted } =
+    useQuests();
   const { bottom } = useSafeAreaInsets();
   const [tab, setTab] = useState(0);
   // Keep unliked cards available to undo until the list is reopened.
@@ -53,7 +56,8 @@ export default function MyQuests() {
     ...likes.filter((id) => !initialLikes.includes(id)).reverse(),
     ...initialLikes,
   ];
-  const favorites = ids.flatMap((id) => quests.filter((q) => q.id === id));
+  const favorites = ids.flatMap((id) => listings.filter((q) => q.id === id));
+  const cards = liked ? favorites : hosted;
   const today = new Date().getMonth();
   const rank = (m: number) =>
     m === selectedMonth ? -1 : m >= today ? m - today : 11 - m;
@@ -107,8 +111,8 @@ export default function MyQuests() {
         key={tab}
         contentContainerStyle={[v.pad, { paddingBottom: bottom + 24 }]}
       >
-        {liked ? (
-          favorites.length ? (
+        {liked || tab === 2 ? (
+          cards.length ? (
             <View
               style={{
                 flexDirection: "row",
@@ -117,12 +121,20 @@ export default function MyQuests() {
                 rowGap: 18,
               }}
             >
-              {favorites.map((q) => (
+              {cards.map((q) => (
                 <Card key={q.id} item={q} grid ended={ended(q)} />
               ))}
             </View>
-          ) : (
+          ) : liked ? (
             <Empty message="No liked quests yet." />
+          ) : (
+            <View style={[v.center, { paddingBottom: 60 }]}>
+              <Text style={s.muted}>{empty[2]}</Text>
+              <Action
+                title="New quest"
+                press={() => router.push("/create-quest")}
+              />
+            </View>
           )
         ) : groups.size ? (
           [...groups]
