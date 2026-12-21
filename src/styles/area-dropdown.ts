@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 
-import { AuthColors, AuthFonts } from "@/constants/auth-theme";
+import { AuthColors } from "@/constants/auth-theme";
 
 export const styles = StyleSheet.create({
   box: {
@@ -14,7 +14,7 @@ export const styles = StyleSheet.create({
     borderRadius: 16,
   },
   filled: { borderColor: AuthColors.primary },
-  text: { fontFamily: AuthFonts.regular, fontSize: 18, color: AuthColors.text },
+  text: { fontFamily: "InterRegular", fontSize: 17, color: AuthColors.text },
   orange: { color: AuthColors.primary },
   arrow: { width: 24, height: 24 },
   backdrop: {

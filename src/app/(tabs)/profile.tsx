@@ -1,3 +1,4 @@
+import { tabClearance } from "@/styles/tab-bar";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -126,7 +127,7 @@ function ProfileContent({
       contentContainerStyle={{
         paddingTop: insets.top + 8,
         paddingHorizontal: 20,
-        paddingBottom: 32,
+        paddingBottom: tabClearance(insets.bottom) + 20,
       }}
     >
       <Text style={p.title}>Profile</Text>

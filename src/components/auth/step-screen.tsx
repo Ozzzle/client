@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FixedScreen, Space } from "@/components/auth/fixed-screen";
 import { KeyboardShift } from "@/components/auth/keyboard-shift";
 import { PrimaryButton } from "@/components/auth/primary-button";
@@ -19,12 +20,16 @@ type Props = {
 };
 
 export function StepScreen({ step, title, children, ...button }: Props) {
-  const { width } = useWindowDimensions();
-  const titleSize = Math.min(32, width * 0.08);
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const titleSize = Math.min(28, width * 0.08);
+  const availableHeight = height - insets.top - insets.bottom;
+  const space = Math.min(1, Math.max(0, (availableHeight - 500) / 280));
+  const headerTop = Math.max(8, 70 * space - insets.top);
 
   return (
     <FixedScreen>
-      <View style={[styles.header, styles.top]}>
+      <View style={[styles.header, styles.top, { marginTop: headerTop }]}>
         <Pressable
           style={styles.back}
           onPress={() => router.back()}
@@ -33,29 +38,33 @@ export function StepScreen({ step, title, children, ...button }: Props) {
           <Image
             source={require("@/assets/images/auth/arrow-back.svg")}
             style={styles.backIcon}
+            tintColor="#787878"
           />
-          <Text style={styles.backText}>Sign up</Text>
+          <Text style={styles.backText}>
+            {step === 2 && !button.disabled ? "Back" : "Sign up"}
+          </Text>
         </Pressable>
         <ProgressDots step={step} />
       </View>
 
-      <Space size={1} />
-      <Text
-        style={[
-          styles.title,
-          styles.top,
-          { fontSize: titleSize, lineHeight: titleSize * 1.2 },
-        ]}
-      >
-        {title}
-      </Text>
-      <Space size={1} />
+      <View style={{ height: 36 * space }} />
+      <View style={{ minHeight: 150 * space }}>
+        <Text
+          style={[
+            styles.title,
+            styles.top,
+            { fontSize: titleSize, lineHeight: titleSize * 1.2 },
+          ]}
+        >
+          {title}
+        </Text>
+      </View>
       <KeyboardShift>{children}</KeyboardShift>
       <Space size={3} />
 
-      <View style={styles.footer}>
+      <View style={{ paddingBottom: Math.max(10, 52 * space - insets.bottom) }}>
         <PrimaryButton
-          bold
+          variant={step === 2 ? "start" : "next"}
           title={button.buttonTitle}
           disabled={button.disabled}
           onPress={button.onPress}

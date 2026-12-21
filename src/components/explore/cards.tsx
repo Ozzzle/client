@@ -159,9 +159,11 @@ export function More({
 export function Dialog({
   children,
   close,
+  maxWidth = 362,
 }: {
   children: ReactNode;
   close: () => void;
+  maxWidth?: number;
 }) {
   return (
     <Modal transparent animationType="fade" onRequestClose={close}>
@@ -171,7 +173,7 @@ export function Dialog({
           onPress={close}
           style={{ position: "absolute", inset: 0 }}
         />
-        <View style={[s.dialog, { maxHeight: "95%" }]}>
+        <View style={[s.dialog, { maxWidth, maxHeight: "95%" }]}>
           <ScrollView contentContainerStyle={{ gap: 12 }}>
             {children}
           </ScrollView>

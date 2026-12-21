@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 
-import { AuthColors, AuthFonts } from "@/constants/auth-theme";
+import { AuthColors } from "@/constants/auth-theme";
 
 export const styles = StyleSheet.create({
   fields: { flexShrink: 1, gap: 8 },
@@ -10,8 +10,8 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: AuthColors.border,
     borderRadius: 16,
-    fontFamily: AuthFonts.regular,
-    fontSize: 18,
+    fontFamily: "InterRegular",
+    fontSize: 17,
     color: AuthColors.text,
   },
   filled: { borderColor: AuthColors.primary },
@@ -28,7 +28,7 @@ export const styles = StyleSheet.create({
     right: 16,
     bottom: 8,
     pointerEvents: "none",
-    fontFamily: AuthFonts.regular,
+    fontFamily: "InterRegular",
     fontSize: 13,
     color: AuthColors.placeholder,
   },

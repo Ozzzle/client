@@ -1,3 +1,4 @@
+import { tabClearance } from "@/styles/tab-bar";
 import { router } from "expo-router";
 import { regions } from "@/components/explore/regions";
 import { Piece } from "@/components/explore/piece";
@@ -138,7 +139,8 @@ export default function HomeScreen() {
         style={{
           flexGrow: 1,
           marginTop: 31,
-          paddingVertical: 32,
+          paddingTop: 32,
+          paddingBottom: tabClearance(insets.bottom) + 20,
           borderTopLeftRadius: 22,
           borderTopRightRadius: 22,
           backgroundColor: "#fefefe",

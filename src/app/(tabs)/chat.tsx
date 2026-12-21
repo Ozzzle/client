@@ -1,3 +1,4 @@
+import { tabClearance } from "@/styles/tab-bar";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, Text, View, ScrollView } from "react-native";
@@ -9,7 +10,7 @@ import { c } from "@/styles/chat";
 import { s } from "@/styles/explore";
 const last = (room: Room) => room.messages[room.messages.length - 1];
 export default function ChatScreen() {
-  const { top } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const { chat, active, startDemo } = useQuests();
   const rooms = Object.values(chat.rooms).sort(
     (a, b) => last(b).time - last(a).time,
@@ -24,7 +25,7 @@ export default function ChatScreen() {
       contentContainerStyle={{
         paddingTop: top + 8,
         flexGrow: 1,
-        paddingBottom: 24,
+        paddingBottom: tabClearance(bottom) + 12,
       }}
     >
       <Text style={c.title}>Chat</Text>
