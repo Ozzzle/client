@@ -1,0 +1,282 @@
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Linking, Pressable, ScrollView, View, Text } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Badge, Dialog, More, Rail } from "@/components/explore/cards";
+import { quests, useQuests } from "@/components/explore/quests";
+import { s, orange } from "@/styles/explore";
+
+const rules = [
+  "Verify with 1 photo and your current location",
+  "You can verify once during the period",
+  "Only within 500m of the quest spot",
+];
+function back() {
+  if (router.canGoBack()) router.back();
+  else router.replace("/quest");
+}
+
+export default function Activity() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const q = quests.find((item) => item.id === id);
+  const { likes, active, join, like } = useQuests();
+  const [request, setRequest] = useState(false);
+  const insets = useSafeAreaInsets();
+  if (!q)
+    return (
+      <View style={[s.screen, { justifyContent: "center", padding: 20 }]}>
+        <Text style={s.title}>Quest unavailable</Text>
+        <More label="Back" onPress={back} />
+      </View>
+    );
+  const season = q.type === "Season",
+    joined = active.includes(q.id),
+    liked = likes.includes(q.id);
+  const others = quests
+    .filter((item) => item.id !== q.id)
+    .sort(
+      (a, b) =>
+        Number(b.region === q.region) - Number(a.region === q.region) ||
+        Number(b.level === q.level) - Number(a.level === q.level),
+    )
+    .slice(0, 3);
+  return (
+    <View style={s.screen}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 32 }}
+      >
+        <View
+          style={{
+            aspectRatio: 402 / 290,
+            justifyContent: "space-between",
+            padding: 20,
+            paddingTop: insets.top + 14,
+          }}
+        >
+          <Image
+            source={q.photo}
+            style={{ position: "absolute", inset: 0 }}
+            contentFit="cover"
+          />
+          <Pressable
+            onPress={back}
+            accessibilityRole="button"
+            hitSlop={8}
+            style={[
+              s.row,
+              {
+                backgroundColor: "rgba(255,255,255,.92)",
+                alignSelf: "flex-start",
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+                borderRadius: 22,
+              },
+            ]}
+          >
+            <Image
+              source={require("@/assets/images/explore/back.svg")}
+              style={{ width: 20, height: 20 }}
+            />
+            <Text style={s.body}>Back</Text>
+          </Pressable>
+          <Badge type={q.type} />
+        </View>
+        <View style={[s.section, { marginTop: 24, gap: 12 }]}>
+          <Text
+            style={[
+              s.title,
+              { fontFamily: "PoppinsSemiBold", fontSize: 22, lineHeight: 27 },
+            ]}
+          >
+            {q.title}
+          </Text>
+          <Text style={s.body}>{q.description}</Text>
+          <View style={s.row}>
+            <Image
+              source={require("@/assets/images/explore/pin.svg")}
+              style={{ width: 20, height: 20 }}
+            />
+            <Text style={s.muted}>
+              {q.area} ({q.region}) · {q.level}
+            </Text>
+          </View>
+          <View style={s.row}>
+            <Image
+              source={require("@/assets/images/explore/calendar.svg")}
+              style={{ width: 20, height: 20 }}
+            />
+            <Text style={s.muted}>{q.date}</Text>
+          </View>
+        </View>
+        <View style={[s.section, { marginTop: 38, gap: 4 }]}>
+          <Text style={[s.title, { color: orange, marginBottom: 8 }]}>
+            How to verify
+          </Text>
+          <Text style={s.body}>{q.proof}</Text>
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(q.official)}
+          >
+            <Text style={[s.body, { textDecorationLine: "underline" }]}>
+              Official visitor guide ↗
+            </Text>
+          </Pressable>
+          {rules.map((rule) => (
+            <View style={[s.row, { gap: 10 }]} key={rule}>
+              <Image
+                source={require("@/assets/images/explore/dot.svg")}
+                style={{ width: 4, height: 4 }}
+              />
+              <Text style={[s.muted, { flex: 1 }]}>{rule}</Text>
+            </View>
+          ))}
+        </View>
+        {!season && (
+          <View style={[s.section, { marginTop: 36, gap: 10 }]}>
+            <View style={s.between}>
+              <Text style={s.title}>Members</Text>
+              <Text style={s.muted}>2/4</Text>
+            </View>
+            {["Sadie", "David"].map((name, i) => (
+              <View key={name} style={[s.row, { gap: 8 }]}>
+                <View
+                  style={{
+                    width: 58,
+                    height: 58,
+                    borderRadius: 29,
+                    backgroundColor: "#aaa",
+                  }}
+                >
+                  {i === 0 && (
+                    <Text
+                      style={{
+                        position: "absolute",
+                        bottom: 0,
+                        right: 0,
+                        backgroundColor: orange,
+                        color: "white",
+                        borderRadius: 10,
+                        width: 20,
+                        lineHeight: 20,
+                        textAlign: "center",
+                      }}
+                    >
+                      H
+                    </Text>
+                  )}
+                </View>
+                <View>
+                  <Text style={[s.body, { fontFamily: "InterMedium" }]}>
+                    {name}{" "}
+                    <Text style={{ fontSize: 13, color: orange }}>
+                      {i === 0 ? q.type : "Local"}
+                    </Text>
+                  </Text>
+                  <Text style={s.body}>Hello! I’m {name}.</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+        <View
+          style={{
+            borderTopWidth: 10,
+            borderColor: "#fafafa",
+            marginTop: 40,
+            paddingTop: 24,
+          }}
+        >
+          <View style={[s.between, { marginHorizontal: 20, marginBottom: 14 }]}>
+            <Text style={s.title}>Similar quests</Text>
+            <More
+              label="More quests"
+              onPress={() => router.dismissTo("/quest")}
+            />
+          </View>
+          <Rail items={others} />
+        </View>
+      </ScrollView>
+      <View style={[s.footer, { paddingBottom: insets.bottom + 14 }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Like quest"
+          accessibilityState={{ selected: liked }}
+          onPress={() => like(q.id)}
+          style={{ width: 48, alignItems: "center" }}
+        >
+          <Image
+            source={
+              liked
+                ? require("@/assets/images/explore/liked.svg")
+                : require("@/assets/images/explore/like.svg")
+            }
+            style={{ width: 32, height: 32 }}
+          />
+          <Text style={s.body}>{q.likes + Number(liked)}</Text>
+        </Pressable>
+        {joined ? (
+          <>
+            <View
+              style={[
+                s.button,
+                s.outline,
+                s.row,
+                { flex: 1, paddingHorizontal: 4 },
+              ]}
+            >
+              <Image
+                source={require("@/assets/images/explore/clock.svg")}
+                style={{ width: 24, height: 24 }}
+              />
+              <Text style={s.muted}>{season ? "In progress" : "Pending"}</Text>
+            </View>
+            <Pressable style={s.button} onPress={() => join(q.id)}>
+              <Text style={s.btnText}>Cancel</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Pressable
+            style={[s.button, { flex: 1 }]}
+            onPress={() => (season ? join(q.id) : setRequest(true))}
+          >
+            <Text style={s.btnText}>
+              {season ? "Start quest" : "Request to join"}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+      {request && (
+        <Dialog close={() => setRequest(false)}>
+          <Text
+            style={[s.title, { fontFamily: "PoppinsSemiBold", fontSize: 22 }]}
+          >
+            Send request?
+          </Text>
+          <Text style={s.body}>A group chat opens once the host accepts.</Text>
+          <Text style={s.muted}>
+            Auto-declined if no reply within 48 hours.
+          </Text>
+          <View style={s.row}>
+            <Pressable
+              style={[s.button, s.outline, { flex: 1 }]}
+              onPress={() => setRequest(false)}
+            >
+              <Text style={[s.btnText, { color: "#787878" }]}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              style={[s.button, { flex: 1 }]}
+              onPress={() => {
+                join(q.id);
+                setRequest(false);
+              }}
+            >
+              <Text style={s.btnText}>Request</Text>
+            </Pressable>
+          </View>
+        </Dialog>
+      )}
+    </View>
+  );
+}

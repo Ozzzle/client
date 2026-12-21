@@ -9,6 +9,9 @@ export const styles = StyleSheet.create({
     backgroundColor: AuthColors.background,
   },
   bar: {
+    width: "100%",
+    maxWidth: 440,
+    alignSelf: "center",
     height: 72,
     flexDirection: "row",
     justifyContent: "center",

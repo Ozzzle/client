@@ -1,0 +1,28 @@
+# December 2026 demo photos
+
+Local preview only. Check permissions or replace with licensed photos before publishing.
+
+- [Christmas Lights Trail](https://images.perthnow.com.au/publication/B881727290Z/1605859224448_G5031I26V.1-0.jpg?impolicy=pn_v3&imwidth=668)
+- [Sydney Harbour Sails](https://cdn.hireabus.com/img/RolexSydneyHobartyachtrace.jpg)
+- [Taste of Summer](https://www.hobartcity.com.au/files/assets/public2/v/1/hobart-news/single-images/taste_of_summer_2023_24_0090.jpg?dimension=pageimagefullwidth&w=1140)
+- [Bondi to Coogee](https://media.tacdn.com/media/attractions-splice-spp-674x446/06/e9/3f/80.jpg)
+- [Spit to Manly](https://www.sydneyharbourferries.com.au/cdn/shop/files/59-Photo_6619247_DJI_111_jpg_7423025_0_202258171946_photo_original.jpg?v=1758002417&width=3840)
+- [Brighton Colour Match](https://media.holafly.com/sites/45/2025/10/australia-melbourne-brighton-beach.jpg)
+- [Laneway Colour Hunt](https://www.wellknownplaces.com/blog-data/uploads/2018/02/Wall_of_Hosier_Lane_Melbourne_Australia.jpg)
+- [Yarra City Loop](https://trailnavigator.s3.ap-southeast-2.amazonaws.com/walks/91/466.jpg)
+- [Hello Brisbane!](https://www.westendcentral.com.au/site/wp-content/uploads/Brisbane-SouthBank-Events.jpg)
+- [Ferry Picnic](https://d2z0yci0zsgoy6.cloudfront.net/activities/new-farm-park-brisbane-1.jpg)
+- [Mt Coot-tha Lookout](https://media.timeout.com/images/105855050/image.jpg)
+- [Kings Park Leaf Hunt](https://sc-events.s3.amazonaws.com/30933/9993940/c5e98978b8941b4e0b3b546f0307cac042eaabe16dbad948e31721ce36b2c730/16428136-ac45-4c62-82ae-0a3b946ca36c__og.jpg)
+- [Rottnest by Bike](https://cdn-imgix.headout.com/media/images/6d7ec4f4-a41d-4fea-98d1-8d8659b5387b-1758187531386-312491.jpg?auto=compress%2Cformat&crop=faces&fit=crop&q=90)
+- [Summer Fruit Market](https://www.firstlighttravel.com.au/sites/default/files/2026-03/adelaide_market_south_australia_rto.jpg)
+- [Glenelg Sunset](https://rideons.wordpress.com/wp-content/uploads/2014/01/glenelg-jetty-satc2.jpg)
+- [Mount Lofty Summit](https://cdn.environment.sa.gov.au/environment/goodliving/images/ways-to-mount-lofty-large.jpg)
+- [Salamanca Finds](https://assets.sbs.com.au/dims4/default/c592671/2147483647/strip/true/crop/1100x619%2B0%2B517/resize/1280x720%21/quality/90/?url=https%3A%2F%2Fsbs-au-brightspot.s3.ap-southeast-2.amazonaws.com%2Fdrupal%2Ffood%2Fpublic%2Fsalamanca-markets-to-market.jpg)
+- [Wineglass Bay Walk](https://images.squarespace-cdn.com/content/v1/64f021e7b7cb2319f53101cc/480f3906-2a48-4d95-830c-d06a24c35a99/2023%2B-%2BAustralia%2B-%2BTasmania%2B-%2BWineglass%2BBay%2B-%2BLookout%2B-%2BAmie%2BBunnik%2B%2810%29.JPG)
+- [Flying Doctors](https://cdn.australia247.info/assets/uploads/ce10c0e3387c26f14bc8ba4b8552c287_-northern-territory-darwin-waterfront-precinct-municipality-darwin-city-rfds-darwin-tourist-facilityhtml.jpg)
+- [Tropical Patterns](https://cdn.exploroz.com/images/blogs/7892_0__TN1200.jpg)
+- [Darwin Mural Trail](https://app.darwinstreetartfestival.com.au/sites/default/files/styles/1200_wide/public/uploads/images/2026/20200919.jpg?itok=-PbjI0Fj)
+- [Carillon Reflections](https://canberradaily.com.au/wp-content/uploads/2024/12/The-National-Carillon-lit-up-at-night.-Picture-crbellette-2.jpg)
+- [Arboretum Art](https://3.bp.blogspot.com/-Hs2pcKjF9CE/T9VfRbQKUUI/AAAAAAAADR4/wG85FhQtyvE/s1600/National%2BArboretum%2C%2Bopen%2Bday%2B%2C%2Bsunday%2B10th%2Bjune%2B2012%2B015.JPG)
+- [Western Lake Loop](https://cdn-syd.brandkit.com/accounts/517/files/1DH4Z8SK3J9F4BJB146F8MY77Y/thumbnails/805537-1280.webp?v=63924785023)
