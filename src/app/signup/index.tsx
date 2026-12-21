@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import { Alert, View } from "react-native";
+import { showAuthError } from "@/lib/show-auth-error";
+import { View } from "react-native";
 import { AccountScreen } from "@/components/auth/account-screen";
 import { AuthInput } from "@/components/auth/auth-input";
 import { useSignup } from "@/components/auth/signup-context";
@@ -14,7 +15,7 @@ export default function SignupAccountScreen() {
       const next = await signInWithGoogle();
       if (next) router.replace(next);
     } catch (error) {
-      Alert.alert(
+      showAuthError(
         "구글 로그인 실패",
         error instanceof Error ? error.message : String(error),
       );

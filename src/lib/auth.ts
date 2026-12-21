@@ -1,13 +1,8 @@
 import { deleteAccount, fetchMe, saveProfile } from "@/lib/api";
 import { auth } from "@/lib/firebase";
-import {
-  GoogleSignin,
-  isSuccessResponse,
-} from "@react-native-google-signin/google-signin";
+import { signInGoogle, signOutGoogle } from "@/lib/google-sign-in";
 import {
   createUserWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithCredential,
   signInWithEmailAndPassword,
 } from "firebase/auth";
 
@@ -21,10 +16,6 @@ export type SignupData = {
   area: string;
   bio: string;
 };
-
-GoogleSignin.configure({
-  webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-});
 
 // 로그인 후 어디로 갈지
 export async function resolveNextRoute() {
@@ -41,13 +32,7 @@ export async function signInWithEmail(email: string, password: string) {
 
 // 구글 계정 선택 -> Firebase 로그인. 취소하면 null
 export async function signInWithGoogle() {
-  await GoogleSignin.hasPlayServices();
-  const response = await GoogleSignin.signIn();
-  if (!isSuccessResponse(response)) return null;
-
-  const { idToken } = response.data;
-  if (!idToken) throw new Error("구글 토큰을 받지 못했어요");
-  await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+  if (!(await signInGoogle())) return null;
   return resolveNextRoute();
 }
 
@@ -76,7 +61,7 @@ export async function signUp(data: SignupData) {
 
 // 로그아웃
 export async function signOutAll() {
-  await GoogleSignin.signOut().catch(() => {});
+  await signOutGoogle();
   await auth.signOut();
 }
 
