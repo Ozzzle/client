@@ -1,92 +1,65 @@
+import { router } from "expo-router";
+import { regions } from "@/components/explore/regions";
+import { Piece } from "@/components/explore/piece";
+import { codes, monthPieces } from "@/components/explore/verification";
 import { Image } from "expo-image";
 import { useState } from "react";
-import { Pressable, ScrollView, View, Text } from "react-native";
+import { Modal, Pressable, ScrollView, View, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Dialog, More, Rail } from "@/components/explore/cards";
-import { quests } from "@/components/explore/quests";
+import { quests, useQuests } from "@/components/explore/quests";
 import { s } from "@/styles/explore";
 
-const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-// Bounds relative to the 359 × 335 Figma map.
-const regions = [
-  {
-    source: require("@/assets/images/explore/Region01.png"),
-    bounds: {
-      left: "0.000%",
-      top: "8.941%",
-      width: "39.222%",
-      height: "65.416%",
-    },
-  },
-  {
-    source: require("@/assets/images/explore/Region02.svg"),
-    bounds: {
-      left: "73.607%",
-      top: "89.383%",
-      width: "10.009%",
-      height: "10.619%",
-    },
-  },
-  {
-    source: require("@/assets/images/explore/Region03.svg"),
-    bounds: {
-      left: "35.362%",
-      top: "0%",
-      width: "32.900%",
-      height: "45.020%",
-    },
-  },
-  {
-    source: require("@/assets/images/explore/Region04.svg"),
-    bounds: {
-      left: "64.337%",
-      top: "2.032%",
-      width: "35.612%",
-      height: "51.781%",
-    },
-  },
-  {
-    source: require("@/assets/images/explore/Region05.svg"),
-    bounds: {
-      left: "40.323%",
-      top: "41.901%",
-      width: "27.969%",
-      height: "40.050%",
-    },
-  },
-  {
-    source: require("@/assets/images/explore/Region06.svg"),
-    bounds: {
-      left: "69.393%",
-      top: "65.555%",
-      width: "21.376%",
-      height: "19.958%",
-    },
-  },
-  {
-    source: require("@/assets/images/explore/Region07.svg"),
-    bounds: {
-      left: "69.393%",
-      top: "48.615%",
-      width: "30.607%",
-      height: "26.441%",
-    },
-  },
-] as const;
-
+import { h } from "@/styles/home";
+const months =
+  "January February March April May June July August September October November December".split(
+    " ",
+  );
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const [month, setMonth] = useState(() => months[new Date().getMonth()]);
+  const { entries, selectedMonth, setMonth } = useQuests();
+  const year = new Date().getFullYear();
+  const month = months[selectedMonth];
+  const pieces = monthPieces(entries, new Date(year, selectedMonth, 1));
+  const records = entries.filter(
+    (e) =>
+      new Date(e.time).getFullYear() === year &&
+      new Date(e.time).getMonth() === selectedMonth,
+  );
+
   const [panel, setPanel] = useState<
     "Month" | "Notifications" | "My activities" | null
   >(null);
   const close = () => setPanel(null);
   // Only verified activities should populate the map.
-  const verifiedCount = 0;
+  const verifiedCount = pieces.size;
+  const list = (all: boolean) =>
+    (all ? entries : records).map(({ quest: q, photo, demo }) => (
+      <Pressable
+        key={q.id}
+        style={[s.row, { gap: 12 }]}
+        onPress={() => {
+          close();
+          router.push({ pathname: "/record", params: { id: q.id } });
+        }}
+      >
+        <Image
+          source={photo}
+          style={{ width: 66, height: 54, borderRadius: 10 }}
+        />
+        <View style={{ flex: 1 }}>
+          <Text style={s.body}>{q.title}</Text>
+          <Text style={s.muted}>
+            {demo ? "Demo · " : ""}
+            {q.area} ({q.region})
+          </Text>
+        </View>
+      </Pressable>
+    ));
   return (
     <ScrollView
       style={[s.screen, { backgroundColor: "#fafafa" }]}
-      contentContainerStyle={{ paddingTop: insets.top + 16, flexGrow: 1 }}
+      contentContainerStyle={{ paddingTop: insets.top + 12, flexGrow: 1 }}
       showsVerticalScrollIndicator={false}
     >
       <View style={{ paddingHorizontal: 20 }}>
@@ -100,7 +73,7 @@ export default function HomeScreen() {
             accessibilityRole="button"
             onPress={() => setPanel("Notifications")}
             hitSlop={10}
-            style={{ padding: 9 }}
+            style={h.circle}
           >
             <Image
               source={require("@/assets/images/explore/bell.svg")}
@@ -122,14 +95,16 @@ export default function HomeScreen() {
             },
           ]}
         >
-          <Text style={[s.body, { fontFamily: "PoppinsMedium" }]}>{month}</Text>
+          <Text style={[s.body, { fontFamily: "PoppinsMedium" }]}>
+            {month.slice(0, 3)}
+          </Text>
           <Image
             source={require("@/assets/images/explore/down.svg")}
             style={{ width: 16, height: 16 }}
           />
         </Pressable>
         <View
-          accessible
+          accessible={verifiedCount === 0}
           accessibilityLabel={`Australia, ${verifiedCount} of ${regions.length} regions`}
           style={{
             width: "100%",
@@ -139,15 +114,43 @@ export default function HomeScreen() {
             marginTop: -14,
           }}
         >
-          {regions.map(({ source, bounds }, i) => (
-            <Image
-              key={i}
-              source={source}
-              tintColor={i === 0 ? "#eaeaea" : undefined}
-              contentFit="fill"
-              style={[{ position: "absolute" }, bounds]}
-            />
-          ))}
+          {regions.map(({ source, bounds }, i) => {
+            const entry = pieces.get(codes[i]);
+            return (
+              <View
+                key={i}
+                pointerEvents={entry ? "auto" : "none"}
+                style={[{ position: "absolute" }, bounds]}
+              >
+                {entry ? (
+                  <Pressable
+                    style={{ flex: 1 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${entry.quest.title} record`}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/record",
+                        params: { id: entry.quest.id },
+                      })
+                    }
+                  >
+                    <Piece
+                      mask={source}
+                      photo={entry.photo}
+                      crop={entry.crop}
+                    />
+                  </Pressable>
+                ) : (
+                  <Image
+                    source={source}
+                    tintColor={i === 0 ? "#eaeaea" : undefined}
+                    contentFit="fill"
+                    style={{ position: "absolute", inset: 0 }}
+                  />
+                )}
+              </View>
+            );
+          })}
           <Text
             style={[
               s.muted,
@@ -175,49 +178,99 @@ export default function HomeScreen() {
           boxShadow: "0 -4px 18px rgba(0,0,0,.045)",
         }}
       >
-        <Text style={[s.title, { marginHorizontal: 20, marginBottom: 14 }]}>
-          Summer Christmas
-        </Text>
+        <View style={[s.between, h.heading]}>
+          <Text style={h.title}>Summer Christmas</Text>
+          <More label="See all" onPress={() => router.push("/quest")} />
+        </View>
         <Rail items={quests.slice(0, 3)} large />
         <View style={[s.section, { marginTop: 60, gap: 16 }]}>
           <View style={s.between}>
             <Text style={s.title}>My activities</Text>
             <More label="View all" onPress={() => setPanel("My activities")} />
           </View>
-          <View style={s.empty}>
-            <Text style={s.muted}>Verified activities show up here</Text>
-          </View>
+          {records.length ? (
+            list(false)
+          ) : (
+            <View style={s.empty}>
+              <Text style={s.muted}>Verified activities show up here</Text>
+            </View>
+          )}
         </View>
       </View>
-      {panel && (
-        <Dialog close={close}>
-          <Text style={s.title}>{panel}</Text>
-          {panel === "Month" ? (
-            <View style={s.wrap}>
-              {months.map((m) => (
-                <Pressable
-                  key={m}
-                  style={[s.chip, month === m && s.selected]}
-                  onPress={() => {
-                    setMonth(m);
-                    close();
-                  }}
-                >
-                  <Text style={s.body}>{m}</Text>
-                </Pressable>
-              ))}
+      {panel === "Month" ? (
+        <Modal transparent animationType="fade" onRequestClose={close}>
+          <View style={h.dim}>
+            <Pressable
+              accessibilityLabel="Dismiss"
+              onPress={close}
+              style={{ position: "absolute", inset: 0 }}
+            />
+            <View style={h.dialog}>
+              <ScrollView contentContainerStyle={{ padding: 20, gap: 10 }}>
+                <View style={[s.between, { marginBottom: 6 }]}>
+                  <Text style={h.title}>Select month · {year}</Text>
+                  <Pressable
+                    accessibilityLabel="Close"
+                    accessibilityRole="button"
+                    onPress={close}
+                    style={h.circle}
+                  >
+                    <Text style={h.cross}>×</Text>
+                  </Pressable>
+                </View>
+                {[0, 4, 8].map((start) => (
+                  <View key={start} style={{ flexDirection: "row", gap: 8 }}>
+                    {months.slice(start, start + 4).map((name, i) => {
+                      const index = start + i;
+                      const active = selectedMonth === index;
+                      return (
+                        <Pressable
+                          key={name}
+                          accessibilityRole="button"
+                          accessibilityLabel={name}
+                          accessibilityState={{ selected: active }}
+                          onPress={() => {
+                            setMonth(index);
+                            close();
+                          }}
+                          style={({ pressed }) => [
+                            h.month,
+                            active && h.filled,
+                            pressed && { opacity: 0.7 },
+                          ]}
+                        >
+                          <Text
+                            style={[h.lead, active && { color: "#332309" }]}
+                          >
+                            {name.slice(0, 3)}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ))}
+              </ScrollView>
             </View>
-          ) : (
-            <Text style={s.muted}>
-              {panel === "Notifications"
-                ? "No notifications yet."
-                : "Verified activities show up here"}
-            </Text>
-          )}
-          <Pressable style={s.button} onPress={close}>
-            <Text style={s.btnText}>Close</Text>
-          </Pressable>
-        </Dialog>
+          </View>
+        </Modal>
+      ) : (
+        panel && (
+          <Dialog close={close}>
+            <Text style={s.title}>{panel}</Text>
+            {panel === "My activities" && entries.length ? (
+              list(true)
+            ) : (
+              <Text style={s.muted}>
+                {panel === "Notifications"
+                  ? "No notifications yet."
+                  : "Verified activities show up here"}
+              </Text>
+            )}
+            <Pressable style={s.button} onPress={close}>
+              <Text style={s.btnText}>Close</Text>
+            </Pressable>
+          </Dialog>
+        )
       )}
     </ScrollView>
   );

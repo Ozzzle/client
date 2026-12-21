@@ -20,7 +20,7 @@ function back() {
 export default function Activity() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = quests.find((item) => item.id === id);
-  const { likes, active, join, like } = useQuests();
+  const { entries, likes, active, join, like } = useQuests();
   const [request, setRequest] = useState(false);
   const insets = useSafeAreaInsets();
   if (!q)
@@ -33,6 +33,7 @@ export default function Activity() {
   const season = q.type === "Season",
     joined = active.includes(q.id),
     liked = likes.includes(q.id);
+  const verified = entries.some((e) => e.quest.id === q.id);
   const others = quests
     .filter((item) => item.id !== q.id)
     .sort(
@@ -84,6 +85,31 @@ export default function Activity() {
           <Badge type={q.type} />
         </View>
         <View style={[s.section, { marginTop: 24, gap: 12 }]}>
+          {verified ? (
+            <Pressable
+              onPress={() =>
+                router.push({ pathname: "/record", params: { id: q.id } })
+              }
+              style={{
+                padding: 14,
+                borderRadius: 14,
+                backgroundColor: "#fff6e8",
+              }}
+            >
+              <Text style={[s.muted, { color: "#855317" }]}>
+                You finished this quest · View my record ›
+              </Text>
+            </Pressable>
+          ) : joined && season ? (
+            <Text
+              style={[
+                s.muted,
+                { backgroundColor: "#fff6e8", padding: 12, borderRadius: 12 },
+              ]}
+            >
+              In progress · {q.date}
+            </Text>
+          ) : null}
           <Text
             style={[
               s.title,
@@ -216,7 +242,29 @@ export default function Activity() {
           />
           <Text style={s.body}>{q.likes + Number(liked)}</Text>
         </Pressable>
-        {joined ? (
+        {verified ? (
+          <View style={[s.button, { flex: 1, backgroundColor: "#eeeeee" }]}>
+            <Text style={s.muted}>Verified</Text>
+          </View>
+        ) : joined && season ? (
+          <>
+            <Pressable
+              style={[s.button, s.outline, { flex: 1 }]}
+              onPress={() => join(q.id)}
+            >
+              <Text style={s.body}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={[s.button, { flex: 1 }]}
+              onPress={() =>
+                router.push({ pathname: "/verify", params: { id: q.id } })
+              }
+            >
+              <Text style={s.btnText}>Verify</Text>
+            </Pressable>
+          </>
+        ) : joined ? (
           <>
             <View
               style={[
@@ -230,7 +278,7 @@ export default function Activity() {
                 source={require("@/assets/images/explore/clock.svg")}
                 style={{ width: 24, height: 24 }}
               />
-              <Text style={s.muted}>{season ? "In progress" : "Pending"}</Text>
+              <Text style={s.muted}>Pending</Text>
             </View>
             <Pressable style={s.button} onPress={() => join(q.id)}>
               <Text style={s.btnText}>Cancel</Text>
