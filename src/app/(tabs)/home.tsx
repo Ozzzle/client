@@ -1,21 +1,32 @@
 import { tabClearance } from "@/styles/tab-bar";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { regions } from "@/components/explore/regions";
 import { Piece } from "@/components/explore/piece";
 import { codes, monthPieces } from "@/components/explore/verification";
 import { Image } from "expo-image";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, View, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Dialog, More } from "@/components/explore/cards";
 import { quests, useQuests } from "@/components/explore/quests";
-import { s } from "@/styles/explore";
+import { badgeColors, s } from "@/styles/explore";
 
 import { h } from "@/styles/home";
 import { MonthSheet, months } from "@/components/explore/month-sheet";
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { entries, selectedMonth, selectedYear: year } = useQuests();
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const latest = entries[0]?.time;
+  const lastSeen = useRef(latest);
+  useFocusEffect(
+    useCallback(() => {
+      if (latest !== undefined && latest !== lastSeen.current) {
+        scroll.current?.scrollTo({ y: 0, animated: false });
+      }
+      lastSeen.current = latest;
+    }, [latest]),
+  );
   const now = new Date();
   const month = months[selectedMonth];
   const pieces = monthPieces(entries, new Date(year, selectedMonth, 1));
@@ -28,6 +39,7 @@ export default function HomeScreen() {
   const verifiedCount = pieces.size;
   return (
     <ScrollView
+      ref={scroll}
       style={[s.screen, { backgroundColor: "#fafafa" }]}
       contentContainerStyle={{ paddingTop: insets.top + 12, flexGrow: 1 }}
       showsVerticalScrollIndicator={false}
@@ -252,11 +264,7 @@ function PhotoTile({
         style={[
           h.badge,
           {
-            backgroundColor: {
-              Local: "#ffca68",
-              Season: "#f4a107",
-              Tourist: "#599eff",
-            }[type],
+            backgroundColor: badgeColors[type],
           },
         ]}
       >

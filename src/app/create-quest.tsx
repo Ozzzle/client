@@ -354,7 +354,7 @@ export default function CreateQuest() {
       </ScrollView>
       <View
         style={{
-          boxShadow: "0 -4px 10px rgba(240,152,38,0.07)",
+          boxShadow: "0 -4px 10px rgba(255, 124, 10,0.07)",
           paddingBottom: Math.max(0, 10 - bottom),
         }}
       >

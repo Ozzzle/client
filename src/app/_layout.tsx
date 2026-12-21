@@ -11,7 +11,8 @@ export default function RootLayout() {
     "Pretendard-Regular": require("@/assets/fonts/Pretendard-Regular.otf"),
     "Pretendard-SemiBold": require("@/assets/fonts/Pretendard-SemiBold.otf"),
     "Pretendard-Bold": require("@/assets/fonts/Pretendard-Bold.otf"),
-    "LuckiestGuy-Regular": require("@/assets/fonts/LuckiestGuy-Regular.ttf"),
+    PoppinsRegular: require("@/assets/fonts/Poppins_400Regular.ttf"),
+    PoppinsBold: require("@/assets/fonts/Poppins_700Bold.ttf"),
   });
 
   if (!fontsLoaded && !fontError) return null;

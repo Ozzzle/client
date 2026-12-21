@@ -9,7 +9,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 16,
   },
-  account: { backgroundColor: AuthColors.account },
+  account: { backgroundColor: AuthColors.primary },
   start: { backgroundColor: AuthColors.primary },
   next: { backgroundColor: "#444444" },
   pressed: { opacity: 0.8 },

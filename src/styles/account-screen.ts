@@ -29,6 +29,6 @@ export const styles = StyleSheet.create({
     fontFamily: AuthFonts.bold,
     fontSize: 16,
     lineHeight: 24,
-    color: AuthColors.account,
+    color: AuthColors.primary,
   },
 });

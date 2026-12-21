@@ -250,13 +250,13 @@ export default function Activity() {
           </Text>
         </Pressable>
       )}
-      <View style={[s.footer, { paddingBottom: insets.bottom + 14 }]}>
+      <View style={[s.footer, { paddingHorizontal: 24, paddingBottom: insets.bottom + 16 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Like quest"
           accessibilityState={{ selected: liked }}
           onPress={() => like(q.id)}
-          style={{ width: 48, alignItems: "center" }}
+          style={{ width: 44, alignItems: "center" }}
         >
           <Image
             source={
@@ -264,9 +264,11 @@ export default function Activity() {
                 ? require("@/assets/images/explore/liked.svg")
                 : require("@/assets/images/explore/like.svg")
             }
-            style={{ width: 32, height: 32 }}
+            style={{ width: 28, height: 28 }}
           />
-          <Text style={s.body}>{q.likes + Number(liked)}</Text>
+          <Text style={[s.body, { fontSize: 14, lineHeight: 20 }]}>
+            {q.likes + Number(liked)}
+          </Text>
         </Pressable>
         {room ? (
           <Pressable
@@ -316,7 +318,7 @@ export default function Activity() {
                 source={require("@/assets/images/explore/clock.svg")}
                 style={{ width: 24, height: 24 }}
               />
-              <Text style={[s.muted, { fontSize: 18 }]}>Pending</Text>
+              <Text style={[s.muted, { fontFamily: "PoppinsRegular", fontSize: 18 }]}>Pending</Text>
             </View>
             <Pressable style={[s.button, { minWidth: 104 }]} onPress={() => join(q.id)}>
               <Text style={s.btnText}>Cancel</Text>
@@ -340,7 +342,9 @@ export default function Activity() {
           >
             Send request?
           </Text>
-          <Text style={s.body}>A group chat opens once the host accepts.</Text>
+          <Text style={[s.body, { fontFamily: "InterMedium" }]}>
+            A group chat opens once the host accepts.
+          </Text>
           <Text style={s.muted}>
             Auto-declined if no reply within 48 hours.
           </Text>
