@@ -1,10 +1,10 @@
 import { StyleSheet } from 'react-native';
 
-import { AuthColors, AuthFonts } from '@/constants/auth-theme';
+import { AuthColors } from '@/constants/auth-theme';
 
 export const styles = StyleSheet.create({
-  fields: { gap: 12 },
+  fields: { gap: 10 },
   inputs: { gap: 8 },
   forgot: { alignSelf: 'flex-end' },
-  forgotText: { fontFamily: AuthFonts.semiBold, fontSize: 16, color: AuthColors.primary },
+  forgotText: { fontFamily: "InterMedium", fontSize: 16, lineHeight: 24, color: AuthColors.account },
 });

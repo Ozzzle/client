@@ -12,7 +12,7 @@ export function AuthInput({ icon, ...inputProps }: Props) {
 
   return (
     <View style={styles.box}>
-      <Image source={icon} style={styles.icon} contentFit="contain" />
+      <Image source={icon} style={styles.icon} tintColor={AuthColors.text} contentFit="contain" />
       <TextInput
         style={styles.input}
         placeholderTextColor={AuthColors.placeholder}

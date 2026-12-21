@@ -5,10 +5,10 @@ type Props = {
   title: string;
   onPress: () => void;
   disabled?: boolean;
-  bold?: boolean;
+  variant?: "account" | "next" | "start";
 };
 
-export function PrimaryButton({ title, onPress, disabled, bold }: Props) {
+export function PrimaryButton({ title, onPress, disabled, variant = "account" }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -16,11 +16,12 @@ export function PrimaryButton({ title, onPress, disabled, bold }: Props) {
       disabled={disabled}
       style={({ pressed }) => [
         styles.button,
+        styles[variant],
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}
     >
-      <Text style={[styles.label, bold && styles.bold]}>{title}</Text>
+      <Text style={[styles.label, variant !== "account" && styles.bold]}>{title}</Text>
     </Pressable>
   );
 }

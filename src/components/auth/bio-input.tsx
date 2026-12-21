@@ -66,9 +66,11 @@ export function BioInput({ value, onChangeText }: Props) {
           onFocus={handleFocus}
           onBlur={() => setMaxHeight(undefined)}
         />
-        <Text style={styles.count}>
-          {value.length}/{BIO_MAX}
-        </Text>
+        {value.length > 0 && (
+          <Text style={styles.count}>
+            {value.length}/{BIO_MAX}
+          </Text>
+        )}
       </View>
     </View>
   );

@@ -28,7 +28,7 @@ export default function SignupAccountScreen() {
       onSubmit={() => router.push("/signup/type")}
       googleLabel="Sign up"
       onGooglePress={handleGoogle}
-      question="Already have a Account?"
+      question="Already have an account?"
       linkLabel="Login"
       onLinkPress={() => router.back()}
     >
@@ -39,12 +39,6 @@ export default function SignupAccountScreen() {
           keyboardType="email-address"
           value={data.email}
           onChangeText={(email) => update({ email })}
-        />
-        <AuthInput
-          icon={require("@/assets/images/auth/person.svg")}
-          placeholder="Username"
-          value={data.username}
-          onChangeText={(username) => update({ username })}
         />
         <AuthInput
           icon={require("@/assets/images/auth/lock.svg")}

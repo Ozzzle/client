@@ -8,7 +8,6 @@ import {
 
 export type SignupData = {
   email: string;
-  username: string;
   password: string;
   userType: "local" | "tourist" | null;
   stay: "under30" | "over30" | null;

@@ -5,7 +5,6 @@ import type { SignupData } from "@/lib/auth";
 
 const initialData: SignupData = {
   email: "",
-  username: "",
   password: "",
   userType: null,
   stay: null,

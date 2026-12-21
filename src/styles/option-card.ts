@@ -4,7 +4,7 @@ import { AuthColors, AuthFonts } from "@/constants/auth-theme";
 
 export const styles = StyleSheet.create({
   card: {
-    height: 76,
+    minHeight: 78,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -22,10 +22,10 @@ export const styles = StyleSheet.create({
     color: AuthColors.text,
   },
   description: {
-    fontFamily: AuthFonts.regular,
+    fontFamily: "InterRegular",
     fontSize: 16,
     lineHeight: 22,
-    color: AuthColors.placeholder,
+    color: AuthColors.text,
   },
   orange: { color: AuthColors.primary },
 });

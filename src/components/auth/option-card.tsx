@@ -33,7 +33,7 @@ export function OptionCard({
           tintColor={selected ? AuthColors.primary : AuthColors.text}
         />
       )}
-      <View>
+      <View style={{ flex: 1 }}>
         <Text style={[styles.title, selected && styles.orange]}>{title}</Text>
         <Text style={[styles.description, selected && styles.orange]}>
           {description}

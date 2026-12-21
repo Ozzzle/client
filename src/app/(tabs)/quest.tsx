@@ -1,3 +1,4 @@
+import { tabClearance } from "@/styles/tab-bar";
 import { router } from "expo-router";
 import type { Listing } from "@/components/create/model";
 import { Image } from "expo-image";
@@ -186,15 +187,17 @@ export default function QuestScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: filtered ? 12 : 34,
-          paddingBottom: 92,
+          paddingBottom: tabClearance(insets.bottom) + 64,
         }}
       >
         {!filtered ? (
           <View style={{ minHeight: 198, marginBottom: 32 }}>
             <Text style={[s.title, { marginHorizontal: 20, marginBottom: 14 }]}>
-              Summer Christmas
+              Popular activities
             </Text>
-            <Rail items={quests.slice(0, 3)} />
+            <Rail
+              items={[...quests].sort((a, b) => b.likes - a.likes).slice(0, 3)}
+            />
           </View>
         ) : (
           <View style={[s.between, { marginHorizontal: 20, marginBottom: 16 }]}>
@@ -239,15 +242,15 @@ export default function QuestScreen() {
         }}
         style={({ pressed }) => ({
           position: "absolute",
-          bottom: 18,
-          right: 24,
-          height: 56,
-          width: 56,
-          borderRadius: 28,
-          backgroundColor: orange,
+          bottom: tabClearance(insets.bottom),
+          right: 32,
+          height: 48,
+          width: 48,
+          borderRadius: 24,
+          backgroundColor: "#fff",
           alignItems: "center",
           justifyContent: "center",
-          boxShadow: "0px 4px 12px rgba(163, 89, 0, 0.22)",
+          boxShadow: "0px 0px 10px rgba(240, 152, 38, 0.1)",
           opacity: pressed ? 0.8 : 1,
         })}
       >
@@ -256,7 +259,7 @@ export default function QuestScreen() {
             width: 24,
             height: 2,
             borderRadius: 1,
-            backgroundColor: "white",
+            backgroundColor: orange,
           }}
         />
         <View
@@ -265,7 +268,7 @@ export default function QuestScreen() {
             width: 2,
             height: 24,
             borderRadius: 1,
-            backgroundColor: "white",
+            backgroundColor: orange,
           }}
         />
       </Pressable>

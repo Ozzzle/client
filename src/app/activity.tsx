@@ -43,7 +43,7 @@ export default function Activity() {
   const room = chat.rooms[q.id];
   const verified = entries.some((e) => e.quest.id === q.id);
   const others = quests
-    .filter((item) => item.id !== q.id)
+    .filter((item) => item.id !== q.id && item.type === "Local")
     .sort(
       (a, b) =>
         Number(b.region === q.region) - Number(a.region === q.region) ||
@@ -133,7 +133,7 @@ export default function Activity() {
               style={{ width: 20, height: 20 }}
             />
             <Text style={s.muted}>
-              {q.area} ({q.region}) · {q.level}
+              {q.area} ({q.region}) · 500m radius
             </Text>
           </View>
           <View style={s.row}>
@@ -141,7 +141,7 @@ export default function Activity() {
               source={require("@/assets/images/explore/calendar.svg")}
               style={{ width: 20, height: 20 }}
             />
-            <Text style={s.muted}>{q.date}</Text>
+            <Text style={s.muted}>{q.date} · {q.level}</Text>
           </View>
         </View>
         <View style={[s.section, { marginTop: 38, gap: 4 }]}>
@@ -227,7 +227,7 @@ export default function Activity() {
           }}
         >
           <View style={[s.between, { marginHorizontal: 20, marginBottom: 14 }]}>
-            <Text style={s.title}>Similar quests</Text>
+            <Text style={s.title}>Similar local picks</Text>
             <More
               label="More quests"
               onPress={() => router.dismissTo("/quest")}
@@ -309,16 +309,16 @@ export default function Activity() {
                 s.button,
                 s.outline,
                 s.row,
-                { flex: 1, paddingHorizontal: 4 },
+                { flex: 1, paddingHorizontal: 4, gap: 8 },
               ]}
             >
               <Image
                 source={require("@/assets/images/explore/clock.svg")}
                 style={{ width: 24, height: 24 }}
               />
-              <Text style={s.muted}>Pending</Text>
+              <Text style={[s.muted, { fontSize: 18 }]}>Pending</Text>
             </View>
-            <Pressable style={s.button} onPress={() => join(q.id)}>
+            <Pressable style={[s.button, { minWidth: 104 }]} onPress={() => join(q.id)}>
               <Text style={s.btnText}>Cancel</Text>
             </Pressable>
           </>
@@ -328,13 +328,13 @@ export default function Activity() {
             onPress={() => (season ? join(q.id) : setRequest(true))}
           >
             <Text style={s.btnText}>
-              {season ? "Start quest" : "Request to join"}
+              {season ? "Start quest" : "Join"}
             </Text>
           </Pressable>
         )}
       </View>
       {request && (
-        <Dialog close={() => setRequest(false)}>
+        <Dialog maxWidth={330} close={() => setRequest(false)}>
           <Text
             style={[s.title, { fontFamily: "PoppinsSemiBold", fontSize: 22 }]}
           >
@@ -344,7 +344,7 @@ export default function Activity() {
           <Text style={s.muted}>
             Auto-declined if no reply within 48 hours.
           </Text>
-          <View style={s.row}>
+          <View style={[s.row, { gap: 8, marginTop: 8 }]}>
             <Pressable
               style={[s.button, s.outline, { flex: 1 }]}
               onPress={() => setRequest(false)}

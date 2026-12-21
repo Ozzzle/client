@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { Pressable, Text, View } from "react-native";
 
-import { styles } from "@/styles/tab-bar";
+import { styles, tabBottom } from "@/styles/tab-bar";
 
 const TABS: Record<
   string,
@@ -38,7 +38,10 @@ export function TabBar({
   insets,
 }: BottomTabBarProps) {
   return (
-    <View style={[styles.area, { paddingBottom: insets.bottom + 8 }]}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.area, { bottom: tabBottom(insets.bottom) }]}
+    >
       <View style={styles.bar}>
         {state.routes.map((route, index) => {
           const tab = TABS[route.name];
