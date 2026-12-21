@@ -1,5 +1,6 @@
 import { useDemoRooms, phase } from "../chat/rooms";
-import type { Quest } from "./december";
+import { quests, type Quest } from "./december";
+import type { HostedQuest, Listing } from "../create/model";
 import {
   createContext,
   useEffect,
@@ -10,7 +11,7 @@ import {
 
 import type { Entry } from "./verification";
 import { auth } from "@/lib/firebase";
-export { quests, type Quest } from "./december";
+export { quests, type Quest };
 function usePreview() {
   const chat = useDemoRooms();
   const clearChat = chat.clear;
@@ -18,6 +19,11 @@ function usePreview() {
     if (q.type === "Season") return;
     setActive((ids) => (ids.includes(q.id) ? ids : [...ids, q.id]));
     chat.accept(q);
+  }
+  const [hosted, setHosted] = useState<HostedQuest[]>([]);
+  const listings: Listing[] = [...hosted, ...quests];
+  function publish(post: HostedQuest) {
+    setHosted((old) => [post, ...old]);
   }
   const [entries, setEntries] = useState<Entry[]>([]);
   const [period, setPeriod] = useState(() => new Date());
@@ -32,6 +38,7 @@ function usePreview() {
     () =>
       auth.onAuthStateChanged(() => {
         clearChat();
+        setHosted([]);
         setEntries([]);
         setLikes([]);
         setActive([]);
@@ -62,6 +69,9 @@ function usePreview() {
   return {
     chat,
     startDemo,
+    hosted,
+    listings,
+    publish,
     entries,
     complete,
     selectedMonth,

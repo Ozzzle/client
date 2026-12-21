@@ -1,0 +1,413 @@
+import { Image } from "expo-image";
+import { router, usePreventRemove } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Dialog } from "@/components/explore/cards";
+import { Action, Footer, Header } from "@/components/explore/flow";
+import { useQuests } from "@/components/explore/quests";
+import { DatePicker } from "@/components/create/date-picker";
+import { PlacePicker } from "@/components/create/place-picker";
+import { Photos } from "@/components/create/photos";
+import {
+  buildQuest,
+  categories,
+  canPost,
+  formatDay,
+  initialDraft,
+  parseTags,
+  radiusLabel,
+  todayAt,
+  type Draft,
+  type Host,
+} from "@/components/create/model";
+import { fetchMe } from "@/lib/api";
+import { auth } from "@/lib/firebase";
+import { c, hint } from "@/styles/create";
+import { s } from "@/styles/explore";
+import { v } from "@/styles/verify";
+
+function Label({ name, info }: { name: string; info?: string }) {
+  return (
+    <View style={[s.between, c.label]}>
+      <Text style={v.note}>{name}</Text>
+      {!!info && <Text style={v.note}>{info}</Text>}
+    </View>
+  );
+}
+function Choices<T extends string>({
+  values,
+  value,
+  choose,
+}: {
+  values: readonly T[];
+  value?: T;
+  choose: (x: T) => void;
+}) {
+  return (
+    <View style={s.wrap}>
+      {values.map((item) => (
+        <Pressable
+          key={item}
+          accessibilityRole="button"
+          accessibilityState={{ selected: item === value }}
+          style={[c.chip, item === value && c.selected]}
+          onPress={() => choose(item)}
+        >
+          <Text
+            style={[
+              v.note,
+              {
+                color: item === value ? "white" : "#55574f",
+                fontFamily: item === value ? "InterMedium" : "InterRegular",
+              },
+            ]}
+          >
+            {item}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+function SelectField({
+  text,
+  placeholder,
+  icon,
+  open,
+}: {
+  text?: string;
+  placeholder: string;
+  icon: number;
+  open: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={placeholder}
+      style={[c.field, s.between, !!text && c.fill]}
+      onPress={() => {
+        Keyboard.dismiss();
+        open();
+      }}
+    >
+      <Text style={[s.body, { flex: 1, color: text ? "#55574f" : hint }]}>
+        {text || placeholder}
+      </Text>
+      <Image source={icon} style={{ width: 20, height: 20 }} />
+    </Pressable>
+  );
+}
+const demoHost: Host = { name: "You", bio: "", type: "Tourist" };
+function useHost() {
+  const [host, setHost] = useState(demoHost);
+  useEffect(() => {
+    let current = true;
+    const stop = auth.onAuthStateChanged((user) => {
+      setHost(demoHost);
+      if (!user) return;
+      fetchMe()
+        .then(({ user: profile }) => {
+          if (current && auth.currentUser?.uid === user.uid && profile.type) {
+            setHost({
+              type: profile.type === "LOCAL" ? "Local" : "Tourist",
+              name: profile.name || "You",
+              bio: profile.bio || "",
+            });
+          }
+        })
+        .catch(() => {
+          /* Registration stays available as a session preview offline. */
+        });
+    });
+    return () => {
+      current = false;
+      stop();
+    };
+  }, []);
+  return host;
+}
+export default function CreateQuest() {
+  const { publish } = useQuests();
+  const host = useHost();
+  const { bottom } = useSafeAreaInsets();
+  const [draft, setDraft] = useState<Draft>(initialDraft);
+  const [picker, setPicker] = useState<"date" | "place" | null>(null);
+  const [discard, setDiscard] = useState<(() => void) | null>(null);
+  const [dateError, setDateError] = useState(false);
+  const posting = useRef(false);
+  const {
+    title,
+    description,
+    photos,
+    spots,
+    day,
+    venue,
+    category,
+    tags,
+    level,
+  } = draft;
+  const today = todayAt(venue?.place);
+  const valid = canPost(draft, today);
+  const dirty = !!(
+    title ||
+    description ||
+    photos.length ||
+    day ||
+    venue ||
+    category ||
+    tags ||
+    spots !== 1 ||
+    level !== initialDraft.level
+  );
+  function update(patch: Partial<Draft>) {
+    setDraft((old) => ({ ...old, ...patch }));
+  }
+  const allowExit = usePreventRemove(dirty, ({ repeat }) =>
+    setDiscard(() => repeat),
+  );
+  function post() {
+    if (posting.current) return;
+    const quest = buildQuest(draft, host);
+    if (!quest) {
+      if (day < todayAt(venue?.place)) setDateError(true);
+      return;
+    }
+    posting.current = true;
+    setDraft(initialDraft);
+    allowExit();
+    publish(quest);
+    router.replace({ pathname: "/activity", params: { id: quest.id } });
+  }
+  function field(
+    key: "title" | "description" | "tags",
+    placeholder: string,
+    max?: number,
+  ) {
+    const multiline = key === "description";
+    return (
+      <TextInput
+        accessibilityLabel={
+          { title: "Title", description: "Description", tags: "Tags" }[key]
+        }
+        value={draft[key]}
+        onChangeText={(text) => update({ [key]: text })}
+        placeholder={placeholder}
+        placeholderTextColor={hint}
+        maxLength={max}
+        multiline={multiline}
+        style={[
+          c.field,
+          c.input,
+          !!draft[key].trim() && c.fill,
+          multiline && {
+            height: 96,
+            textAlignVertical: "top",
+            paddingVertical: 14,
+            lineHeight: 24,
+          },
+        ]}
+      />
+    );
+  }
+  return (
+    <KeyboardAvoidingView
+      style={v.root}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <Header
+        creation
+        title="New quest"
+        back={() =>
+          router.canGoBack() ? router.back() : router.replace("/quest")
+        }
+      />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 24,
+        }}
+      >
+        <Photos items={photos} change={(items) => update({ photos: items })} />
+        <Label name="Title" info={title.length + "/40"} />
+        {field("title", "What will you do together?", 40)}
+        {!!title && title.trim().length < 2 && (
+          <Text style={[v.note, c.error]}>Enter at least 2 characters.</Text>
+        )}
+        <Label name="Description" info={description.length + "/1000"} />
+        {field(
+          "description",
+          "At least 10 characters. You can set the meeting time in chat.",
+          1000,
+        )}
+        {!!description && description.trim().length < 10 && (
+          <Text style={[v.note, c.error]}>Enter at least 10 characters.</Text>
+        )}
+        <Label name="Spots, not counting you" />
+        <View style={[s.row, { gap: 16 }]}>
+          <View
+            style={[
+              s.between,
+              c.field,
+              { width: "47%", maxWidth: 170, paddingHorizontal: 0 },
+            ]}
+          >
+            <Pressable
+              style={c.iconButton}
+              accessibilityRole="button"
+              accessibilityLabel="Remove spot"
+              disabled={spots <= 1}
+              onPress={() => update({ spots: spots - 1 })}
+            >
+              <Image
+                source={require("@/assets/images/create/minus.svg")}
+                style={c.icon}
+              />
+            </Pressable>
+            <Text style={v.label}>{spots}</Text>
+            <Pressable
+              style={[c.iconButton, spots === 10 && { opacity: 0.35 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Add spot"
+              disabled={spots >= 10}
+              onPress={() => update({ spots: spots + 1 })}
+            >
+              <Image
+                source={require("@/assets/images/create/plus.svg")}
+                style={c.icon}
+              />
+            </Pressable>
+          </View>
+          <Text style={[s.muted, { flex: 1 }]}>
+            {spots + 1} people in total
+          </Text>
+        </View>
+        <Label name="Date" />
+        <SelectField
+          text={day && formatDay(day, true)}
+          placeholder="Pick a date"
+          icon={require("@/assets/images/create/calendar.svg")}
+          open={() => setPicker("date")}
+        />
+        {(dateError || (!!day && day < today)) && (
+          <Text style={[v.note, c.error]}>
+            Pick a new date. This day has passed at the quest spot.
+          </Text>
+        )}
+        <Label
+          name="Place"
+          info={venue && "Radius " + radiusLabel(venue.radius)}
+        />
+        <SelectField
+          text={venue && venue.place.name + ", " + venue.place.region}
+          placeholder="Search for a place"
+          icon={require("@/assets/images/create/pin.svg")}
+          open={() => setPicker("place")}
+        />
+        <Label name="Category" />
+        <Choices
+          values={categories}
+          value={category}
+          choose={(item) => update({ category: item })}
+        />
+        <Label
+          name="Tags (optional)"
+          info={tags ? parseTags(tags).length + "/4" : undefined}
+        />
+        {field("tags", "#tag", 120)}
+        {parseTags(tags).length > 4 && (
+          <Text style={[v.note, c.error]}>
+            Add up to 4 tags alongside your category.
+          </Text>
+        )}
+        <Label name="Difficulty" />
+        <Choices
+          values={["Easy", "Moderate", "Challenge"] as const}
+          value={level}
+          choose={(item) => update({ level: item })}
+        />
+        <Text style={[v.note, { marginTop: 18, fontSize: 13 }]}>
+          Demo · Posting as {host.type}. Only visible here until you reload.
+        </Text>
+      </ScrollView>
+      <View
+        style={{
+          boxShadow: "0 -4px 10px rgba(240,152,38,0.07)",
+          paddingBottom: Math.max(0, 10 - bottom),
+        }}
+      >
+        <Footer>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !valid }}
+            disabled={!valid}
+            onPress={post}
+            style={({ pressed }) => [
+              v.button,
+              !valid && { backgroundColor: "#f1efeb" },
+              pressed && { opacity: 0.8 },
+            ]}
+          >
+            <Text
+              style={[s.btnText, !valid && { fontSize: 16, color: "#8f8a82" }]}
+            >
+              Post quest
+            </Text>
+          </Pressable>
+        </Footer>
+      </View>
+      {picker === "date" && (
+        <DatePicker
+          today={today}
+          value={day}
+          close={() => setPicker(null)}
+          select={(value) => {
+            update({ day: value });
+            setDateError(false);
+            setPicker(null);
+          }}
+        />
+      )}
+      {picker === "place" && (
+        <PlacePicker
+          value={venue}
+          close={() => setPicker(null)}
+          select={(next) => {
+            const expired = !!day && day < todayAt(next.place);
+            setDateError(expired);
+            update({ venue: next, day: expired ? "" : day });
+            setPicker(null);
+          }}
+        />
+      )}
+      {discard && (
+        <Dialog close={() => setDiscard(null)}>
+          <Text style={s.title}>Discard this quest?</Text>
+          <Text style={s.muted}>Your photos and changes will be lost.</Text>
+          <Action title="Keep editing" press={() => setDiscard(null)} />
+          <Action
+            title="Discard"
+            secondary
+            press={() => {
+              setDraft(initialDraft);
+              setDiscard(null);
+              discard();
+            }}
+          />
+        </Dialog>
+      )}
+    </KeyboardAvoidingView>
+  );
+}

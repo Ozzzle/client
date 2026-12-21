@@ -1,3 +1,4 @@
+import type { Listing } from "../create/model";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
@@ -30,7 +31,7 @@ export function Card({
   ended = false,
   large = false,
 }: {
-  item: Quest;
+  item: Listing;
   grid?: boolean;
   ended?: boolean;
   large?: boolean;

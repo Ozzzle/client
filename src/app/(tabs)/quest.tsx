@@ -1,3 +1,5 @@
+import { router } from "expo-router";
+import type { Listing } from "@/components/create/model";
 import { Image } from "expo-image";
 import { useRef, useState } from "react";
 import {
@@ -11,17 +13,22 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card, Dialog, Rail } from "@/components/explore/cards";
 import { quests, useQuests } from "@/components/explore/quests";
-import { s } from "@/styles/explore";
+import { s, orange } from "@/styles/explore";
 
 const defaults = { type: "All", area: "All", level: "All", saved: false };
 const regions = ["NSW", "VIC", "QLD", "WA", "SA", "TAS", "NT", "ACT"];
-function findQuests(query: string, filters: typeof defaults, likes: string[]) {
+function findQuests(
+  listings: Listing[],
+  query: string,
+  filters: typeof defaults,
+  likes: string[],
+) {
   const words = query
     .normalize("NFKC")
     .toLowerCase()
     .split(/[\s#,]+/)
     .filter(Boolean);
-  return quests.filter((q) => {
+  return listings.filter((q) => {
     if (
       (filters.type !== "All" && q.type !== filters.type) ||
       (filters.area !== "All" && q.region !== filters.area) ||
@@ -32,6 +39,7 @@ function findQuests(query: string, filters: typeof defaults, likes: string[]) {
     const terms = [
       q.title,
       q.area,
+      "place" in q ? q.place.city : "",
       q.region,
       q.type,
       q.level,
@@ -52,7 +60,7 @@ function findQuests(query: string, filters: typeof defaults, likes: string[]) {
 }
 export default function QuestScreen() {
   const insets = useSafeAreaInsets();
-  const { likes } = useQuests();
+  const { likes, listings } = useQuests();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [filters, setFilters] = useState(defaults);
@@ -66,8 +74,8 @@ export default function QuestScreen() {
     filters.saved ? "Liked only" : "All",
   ].filter((v) => v !== "All");
   const filtered = !!search.trim() || applied.length > 0;
-  const matches = findQuests(search, filters, likes);
-  const preview = open ? findQuests(search, draft, likes) : matches;
+  const matches = findQuests(listings, search, filters, likes);
+  const preview = open ? findQuests(listings, search, draft, likes) : matches;
   function top() {
     resultList.current?.scrollTo({ y: 0, animated: false });
   }
@@ -178,7 +186,7 @@ export default function QuestScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: filtered ? 12 : 34,
-          paddingBottom: 32,
+          paddingBottom: 92,
         }}
       >
         {!filtered ? (
@@ -222,6 +230,45 @@ export default function QuestScreen() {
           )}
         </View>
       </ScrollView>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="New quest"
+        onPress={() => {
+          Keyboard.dismiss();
+          router.push("/create-quest");
+        }}
+        style={({ pressed }) => ({
+          position: "absolute",
+          bottom: 18,
+          right: 24,
+          height: 56,
+          width: 56,
+          borderRadius: 28,
+          backgroundColor: orange,
+          alignItems: "center",
+          justifyContent: "center",
+          boxShadow: "0px 4px 12px rgba(163, 89, 0, 0.22)",
+          opacity: pressed ? 0.8 : 1,
+        })}
+      >
+        <View
+          style={{
+            width: 24,
+            height: 2,
+            borderRadius: 1,
+            backgroundColor: "white",
+          }}
+        />
+        <View
+          style={{
+            position: "absolute",
+            width: 2,
+            height: 24,
+            borderRadius: 1,
+            backgroundColor: "white",
+          }}
+        />
+      </Pressable>
       {open && (
         <Dialog close={() => setOpen(false)}>
           <View style={s.between}>

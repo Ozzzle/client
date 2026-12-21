@@ -3,21 +3,45 @@ import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
 import { v } from "@/styles/verify";
-export function Header({ title, back }: { title: string; back: () => void }) {
+export function Header({
+  title,
+  back,
+  creation = false,
+}: {
+  title: string;
+  back: () => void;
+  creation?: boolean;
+}) {
   const { top } = useSafeAreaInsets();
   return (
     <View style={{ paddingTop: top }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Back"
-        style={v.header}
+        style={[
+          v.header,
+          creation && { minHeight: 44, gap: 6, paddingHorizontal: 14 },
+        ]}
         onPress={back}
       >
         <Image
-          source={require("@/assets/images/explore/back.svg")}
-          style={{ width: 20, height: 20 }}
+          source={
+            creation
+              ? require("@/assets/images/chat/back.svg")
+              : require("@/assets/images/explore/back.svg")
+          }
+          style={
+            creation ? { width: 22, height: 22 } : { width: 20, height: 20 }
+          }
         />
-        <Text style={v.title}>{title}</Text>
+        <Text
+          style={[
+            v.title,
+            creation && { fontSize: 22, letterSpacing: -0.3, color: "#2e2e2e" },
+          ]}
+        >
+          {title}
+        </Text>
       </Pressable>
     </View>
   );
