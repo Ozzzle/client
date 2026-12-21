@@ -38,9 +38,10 @@ export function Card({
 }) {
   const { likes, like } = useQuests();
   const liked = likes.includes(item.id);
-  const date = item.date.includes(" – ")
-    ? "until " + item.date.split(" – ")[1]
-    : item.date;
+  const date =
+    !("host" in item) && item.date.includes(" – ")
+      ? "until " + item.date.split(" – ")[1]
+      : item.date;
   return (
     <View style={{ width: grid ? "47.5%" : large ? 174 : 153 }}>
       <Pressable

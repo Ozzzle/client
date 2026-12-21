@@ -22,7 +22,7 @@ const months =
   );
 // The December preview includes an event starting in November and another ending in January.
 function ended(q: Listing) {
-  if ("host" in q) return q.day < todayAt(q.place);
+  if ("host" in q) return q.dates.end < todayAt(q.place);
   const lastDay: Record<string, number> = {
     lights: 27,
     harbour: 26,

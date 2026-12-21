@@ -8,7 +8,14 @@ import { v } from "@/styles/verify";
 import { Badge, Rail } from "../explore/cards";
 import { quests } from "../explore/december";
 import { Footer } from "../explore/flow";
-import { formatDay, radiusLabel, todayAt, type HostedQuest } from "./model";
+import {
+  formatDay,
+  formatDates,
+  radiusLabel,
+  todayAt,
+  verificationDeadline,
+  type HostedQuest,
+} from "./model";
 
 function Info({ icon, text }: { icon: number; text: string }) {
   return (
@@ -27,9 +34,8 @@ export function HostedDetail({
 }) {
   const { top } = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
-  const end = new Date(q.day + "T00:00:00Z");
-  end.setUTCDate(end.getUTCDate() + 6);
-  const lastDay = end.toISOString().slice(0, 10);
+  const { start } = q.dates;
+  const lastDay = verificationDeadline(q.dates);
   const today = todayAt(q.place);
   const others = quests.filter((item) => item.region === q.region).slice(0, 3);
   return (
@@ -126,7 +132,7 @@ export function HostedDetail({
             />
             <Info
               icon={require("@/assets/images/create/date.svg")}
-              text={q.date + ", " + q.day.slice(0, 4)}
+              text={formatDates(q.dates, true)}
             />
             <Info
               icon={require("@/assets/images/create/members.svg")}
@@ -147,8 +153,7 @@ export function HostedDetail({
           <View style={{ gap: 6 }}>
             <Text style={s.muted}>• {q.proof}</Text>
             <Text style={s.muted}>
-              • {formatDay(q.day)} – {formatDay(lastDay)}, including the quest
-              day
+              • Verification window · {formatDates({ start, end: lastDay })}
             </Text>
             <Text style={s.muted}>• Each member verifies their own piece</Text>
           </View>
@@ -230,8 +235,8 @@ export function HostedDetail({
       <Footer>
         <View style={[v.button, { backgroundColor: "#f1efeb" }]}>
           <Text style={[v.label, { color: "#8f8a82" }]}>
-            {q.day > today
-              ? "Verify on " + formatDay(q.day)
+            {start > today
+              ? "Verify from " + formatDay(start)
               : today > lastDay
                 ? "Ended"
                 : "Demo · Preview only"}

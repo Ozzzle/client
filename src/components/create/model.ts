@@ -49,12 +49,14 @@ export const places: Place[] = [
 export const categories = ["Nature", "Festival", "Food", "Culture"] as const;
 export type Photo = number | string;
 export type Venue = { place: Place; radius: number };
+// Both endpoints are inclusive. A one-day quest has the same start and end.
+export type QuestDates = { start: string; end: string };
 export type Draft = {
   photos: Photo[];
   title: string;
   description: string;
   spots: number;
-  day: string;
+  dates?: QuestDates;
   venue?: Venue;
   category?: (typeof categories)[number];
   tags: string;
@@ -65,7 +67,6 @@ export const initialDraft: Draft = {
   title: "",
   description: "",
   spots: 1,
-  day: "",
   tags: "",
   level: "Easy",
 };
@@ -74,7 +75,7 @@ export type HostedQuest = Omit<Quest, "type" | "official" | "photo"> &
   Venue & {
     host: Host;
     type: Host["type"];
-    day: string;
+    dates: QuestDates;
     spots: number;
     photos: Photo[];
     photo: Photo;
@@ -101,6 +102,58 @@ export function formatDay(day: string, weekday = false) {
     day: "numeric",
   });
 }
+
+export function chooseDay(day: string, current?: QuestDates): QuestDates {
+  if (!current || current.start !== current.end)
+    return { start: day, end: day };
+  return day < current.start
+    ? { start: day, end: current.start }
+    : { start: current.start, end: day };
+}
+
+// ISO date-only strings are parsed in UTC, so a daylight saving change cannot add or drop a day.
+export function dayCount({ start, end }: QuestDates) {
+  return 1 + (Date.parse(end) - Date.parse(start)) / 86400000;
+}
+
+export function formatDates({ start, end }: QuestDates, includeYear = false) {
+  const firstYear = start.slice(0, 4);
+  const lastYear = end.slice(0, 4);
+  if (start === end)
+    return formatDay(start, true) + (includeYear ? ", " + firstYear : "");
+  const crossesYear = firstYear !== lastYear;
+  const from = formatDay(start) + (crossesYear ? ", " + firstYear : "");
+  const to =
+    formatDay(end) + (includeYear || crossesYear ? ", " + lastYear : "");
+  return from + " – " + to;
+}
+
+export function verificationDeadline({ end }: QuestDates) {
+  const date = new Date(end);
+  date.setUTCDate(date.getUTCDate() + 6);
+  return date.toISOString().slice(0, 10);
+}
+
+function isCalendarDay(day: string) {
+  const time = Date.parse(day);
+  return (
+    Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === day
+  );
+}
+
+export function validDates(
+  dates: QuestDates | undefined,
+  today: string,
+): dates is QuestDates {
+  return (
+    !!dates &&
+    isCalendarDay(dates.start) &&
+    isCalendarDay(dates.end) &&
+    dates.start >= today &&
+    dates.end >= dates.start
+  );
+}
+
 export function radiusLabel(value: number) {
   return value < 1000 ? value + "m" : value / 1000 + "km";
 }
@@ -126,7 +179,7 @@ export function canPost(d: Draft, today: string) {
     description.length <= 1000 &&
     d.spots >= 1 &&
     d.spots <= 10 &&
-    d.day >= today &&
+    validDates(d.dates, today) &&
     !!d.venue &&
     d.venue.radius >= 500 &&
     d.venue.radius <= 10000 &&
@@ -136,7 +189,7 @@ export function canPost(d: Draft, today: string) {
 }
 
 export function buildQuest(d: Draft, host: Host): HostedQuest | undefined {
-  if (!d.venue || !canPost(d, todayAt(d.venue.place))) return;
+  if (!d.venue || !d.dates || !canPost(d, todayAt(d.venue.place))) return;
   const { place, radius } = d.venue;
   return {
     id: "hosted-" + Date.now(),
@@ -152,8 +205,8 @@ export function buildQuest(d: Draft, host: Host): HostedQuest | undefined {
     region: place.region,
     place,
     radius,
-    day: d.day,
-    date: formatDay(d.day, true),
+    dates: d.dates,
+    date: formatDates(d.dates),
     proof: "Verify with 1 photo and your location",
     tags: [d.category, ...parseTags(d.tags)].map((t) => "#" + t).join(" "),
     likes: 0,

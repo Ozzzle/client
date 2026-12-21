@@ -71,6 +71,21 @@ export const c = StyleSheet.create({
     borderTopRightRadius: 24,
     maxHeight: "94%",
   },
+  dateCircle: {
+    height: 38,
+    width: "100%",
+    maxWidth: 38,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dateBand: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    height: 38,
+    backgroundColor: "#fff0d9",
+  },
   error: { color: "#ad411b", marginTop: 4 },
   map: {
     flex: 1,
