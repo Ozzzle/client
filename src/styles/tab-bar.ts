@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { AuthColors } from "@/constants/auth-theme";
 
 const barHeight = 72;
-export const tabBottom = (inset: number) => Math.max(64, inset + 16);
+export const tabBottom = (inset: number) => Math.max(24, inset);
 export const tabClearance = (inset: number) => tabBottom(inset) + barHeight + 12;
 
 export const styles = StyleSheet.create({
