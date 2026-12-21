@@ -1,6 +1,11 @@
 import { StyleSheet } from "react-native";
 import { AuthColors } from "@/constants/auth-theme";
 export const orange = AuthColors.primary;
+export const badgeColors = {
+  Season: orange,
+  Local: "#FBCE02",
+  Tourist: "#569FFF",
+} as const;
 export const s = StyleSheet.create({
   screen: {
     flex: 1,
@@ -129,6 +134,6 @@ export const s = StyleSheet.create({
     gap: 10,
     padding: 16,
     backgroundColor: "white",
-    boxShadow: "0 -4px 16px rgba(240,152,38,.06)",
+    boxShadow: "0 -4px 16px rgba(255, 124, 10,.06)",
   },
 });

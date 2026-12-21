@@ -170,7 +170,7 @@ function PlacePreview({ place, radius }: Venue) {
           borderRadius: size / 2,
           borderWidth: 1,
           borderColor: orange,
-          backgroundColor: "#f098262e",
+          backgroundColor: orange + "2e",
         }}
       />
       <Image

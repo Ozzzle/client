@@ -30,7 +30,7 @@ export function AccountScreen(props: Props) {
         <Image
           source={require("@/assets/images/auth/logo.svg")}
           style={styles.logo}
-          tintColor={AuthColors.account}
+          tintColor={AuthColors.primary}
         />
       </View>
       <Space size={176} />

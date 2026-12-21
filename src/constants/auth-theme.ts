@@ -1,8 +1,7 @@
 // 피그마 로그인·회원가입 화면의 색과 글꼴
 export const AuthColors = {
   background: "#FEFDFC",
-  account: "#FE7E0E",
-  primary: "#F09826",
+  primary: "#FF7C0A",
   border: "#F5EEE5",
   placeholder: "#7B7F6F",
   text: "#7B7F6F",

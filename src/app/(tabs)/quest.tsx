@@ -250,7 +250,7 @@ export default function QuestScreen() {
           backgroundColor: "#fff",
           alignItems: "center",
           justifyContent: "center",
-          boxShadow: "0px 0px 10px rgba(240, 152, 38, 0.1)",
+          boxShadow: "0px 0px 10px rgba(255, 124, 10, 0.1)",
           opacity: pressed ? 0.8 : 1,
         })}
       >

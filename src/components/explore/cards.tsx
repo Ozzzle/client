@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { ReactNode } from "react";
-import { s } from "@/styles/explore";
+import { badgeColors, s } from "@/styles/explore";
 import { type Quest, useQuests } from "./quests";
 
 export function Badge({ type }: { type: Quest["type"] }) {
@@ -12,11 +12,7 @@ export function Badge({ type }: { type: Quest["type"] }) {
       style={[
         s.badge,
         {
-          backgroundColor: {
-            Season: "#f4a107",
-            Local: "#ffca68",
-            Tourist: "#599eff",
-          }[type],
+          backgroundColor: badgeColors[type],
         },
       ]}
     >

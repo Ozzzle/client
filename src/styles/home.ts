@@ -70,8 +70,8 @@ export const h = StyleSheet.create({
   progress: {
     position: "absolute",
     bottom: 5,
-    left: "8%",
-    width: "48%",
+    left: 0,
+    right: 0,
     alignItems: "center",
   },
   hint: {

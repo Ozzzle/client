@@ -1,4 +1,5 @@
 import { StyleSheet } from "react-native";
+import { badgeColors } from "./explore";
 export const styles = StyleSheet.create({
   title: {
     fontFamily: "PoppinsSemiBold",
@@ -44,7 +45,7 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
     marginTop: 10,
   },
-  local: { backgroundColor: "#ffca68", color: "#452c09" },
+  local: { backgroundColor: badgeColors.Local, color: "#452c09" },
   details: {
     gap: 12,
     padding: 18,

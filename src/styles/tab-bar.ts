@@ -27,7 +27,7 @@ export const styles = StyleSheet.create({
     userSelect: "none",
     borderRadius: 999,
     backgroundColor: AuthColors.white,
-    boxShadow: "0px 0px 10px rgba(240, 152, 38, 0.1)",
+    boxShadow: "0px 0px 10px rgba(255, 124, 10, 0.1)",
   },
   tab: {
     flex: 1,
