@@ -1,3 +1,4 @@
+import { openInbox, RequestStatus } from "@/components/explore/requests";
 import { tabClearance } from "@/styles/tab-bar";
 import { router, useFocusEffect } from "expo-router";
 import { regions } from "@/components/explore/regions";
@@ -16,7 +17,7 @@ import { h } from "@/styles/home";
 import { MonthSheet, months } from "@/components/explore/month-sheet";
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { quests, catalog, entries, selectedMonth, selectedYear: year } = useQuests();
+  const { requests, quests, catalog, entries, selectedMonth, selectedYear: year } = useQuests();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const latest = entries[0]?.time;
   const lastSeen = useRef(latest);
@@ -54,7 +55,7 @@ export default function HomeScreen() {
           <Pressable
             accessibilityLabel="Notifications"
             accessibilityRole="button"
-            onPress={() => setPanel("Notifications")}
+            onPress={() => { void requests.refresh(); setPanel("Notifications"); }}
             hitSlop={10}
             style={h.circle}
           >
@@ -238,7 +239,11 @@ export default function HomeScreen() {
         panel && (
           <Dialog close={close}>
             <Text style={s.title}>Notifications</Text>
-            <Text style={s.muted}>No notifications yet.</Text>
+            {requests.uid && <RequestStatus />}
+            {requests.uid && requests.inbox.length ? (
+              <More label={"Received requests · " + requests.inbox.length}
+                onPress={() => { close(); openInbox(); }} />
+            ) : requests.phase === "ready" && <Text style={s.muted}>No pending requests.</Text>}
             <Pressable style={s.button} onPress={close}>
               <Text style={s.btnText}>Close</Text>
             </Pressable>

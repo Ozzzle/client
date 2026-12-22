@@ -1,3 +1,4 @@
+import { LiveRooms } from "@/components/chat/live-room";
 import { tabClearance } from "@/styles/tab-bar";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -11,7 +12,7 @@ import { s } from "@/styles/explore";
 const last = (room: Room) => room.messages[room.messages.length - 1];
 export default function ChatScreen() {
   const { top, bottom } = useSafeAreaInsets();
-  const { quests, chat, active, startDemo } = useQuests();
+  const { requests, quests, chat, active, startDemo } = useQuests();
   const rooms = Object.values(chat.rooms).sort(
     (a, b) => last(b).time - last(a).time,
   );
@@ -29,6 +30,7 @@ export default function ChatScreen() {
       }}
     >
       <Text style={c.title}>Chat</Text>
+      {requests.uid ? <LiveRooms key={requests.uid} uid={requests.uid} /> : requests.uid === null && <>
       {rooms.map((room) => {
         const m = last(room);
         return (
@@ -123,6 +125,7 @@ export default function ChatScreen() {
           Demo chats · Only visible in this session
         </Text>
       )}
+      </>}
     </ScrollView>
   );
 }
