@@ -1,3 +1,4 @@
+import { openInbox } from "@/components/explore/requests";
 import { tabClearance } from "@/styles/tab-bar";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -172,6 +173,7 @@ function ProfileContent({
       </View>
       <View style={{ marginTop: 12 }}>
         {profile && menu("Edit profile", () => setPanel("edit"))}
+        {account && menu("Received requests", openInbox)}
         {menu("All quests", () => router.push("/my-quests"))}
         {menu("Liked quests", () =>
           router.push({ pathname: "/my-quests", params: { view: "liked" } }),

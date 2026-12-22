@@ -20,7 +20,7 @@ export type Quest = {
   period?: { start: string; end: string };
   memberCount?: number;
   capacity?: number | null;
-  author?: { name: string | null; bio: string | null } | null;
+  author?: { id: number; name: string | null; bio: string | null } | null;
 };
 export const quests: Quest[] = [
   {

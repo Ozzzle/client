@@ -1,4 +1,5 @@
 import { useDemoRooms, phase } from "../chat/rooms";
+import { useRequests } from "./use-requests";
 import { useLikes } from "./use-likes";
 import { useCatalog } from "./catalog";
 import type { Quest } from "./december";
@@ -24,6 +25,7 @@ function usePreview() {
   }
   const [hosted, setHosted] = useState<HostedQuest[]>([]);
   const catalog = useCatalog();
+  const requests = useRequests();
   const favorites = useLikes();
   const quests = catalog.quests.map(q => ({ ...q, likes: favorites.likeCount(q) }));
   const listings: Listing[] = [
@@ -85,6 +87,7 @@ function usePreview() {
     selectedMonth,
     selectedYear,
     setMonth,
+    requests,
     ...favorites,
     active,
     join: (id: string) => setActive((old) => toggle(old, id)),

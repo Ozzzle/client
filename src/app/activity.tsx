@@ -1,3 +1,5 @@
+import { ProfileLink, RequestButtons, RequestInfo } from "@/components/explore/requests";
+import { useRefreshRequests } from "@/components/explore/use-requests";
 import { HostedDetail } from "@/components/create/hosted-detail";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -26,8 +28,9 @@ export default function Activity() {
   }>();
   const detail = useCatalog(id ?? "");
   const q = detail.quests[0];
-  const { quests, hosted, entries, likes, guest, likeBusy, likeCount, active, join, like, chat, startDemo } =
+  const { requests, quests, hosted, entries, likes, guest, likeBusy, likeCount, active, join, like, chat, startDemo } =
     useQuests();
+  useRefreshRequests(requests, !!q && q.type !== "Season");
   const [request, setRequest] = useState(false);
   const insets = useSafeAreaInsets();
   const mine = hosted.find((item) => item.id === id);
@@ -42,7 +45,8 @@ export default function Activity() {
   const season = q.type === "Season",
     joined = active.includes(q.id),
     liked = likes.includes(q.id);
-  const room = chat.rooms[q.id];
+  const live = !season && requests.uid !== null;
+  const room = live ? undefined : chat.rooms[q.id];
   const verified = entries.some((e) => e.quest.id === q.id);
   const others = quests
     .filter((item) => item.id !== q.id && item.type === "Local")
@@ -129,7 +133,7 @@ export default function Activity() {
             {q.title}
           </Text>
           <Text style={s.body}>{q.description}</Text>
-          <Text style={s.muted}>{guest ? "Demo · Likes and participation last for this session only." : "Demo · Participation lasts for this session only."}</Text>
+          {!live && <Text style={s.muted}>{guest ? "Demo · Likes and participation last for this session only." : "Demo · Participation lasts for this session only."}</Text>}
           <View style={s.row}>
             <Image
               source={require("@/assets/images/explore/pin.svg")}
@@ -178,7 +182,8 @@ export default function Activity() {
                 {q.memberCount ?? 0}{q.capacity != null ? " / " + q.capacity : ""} joined
               </Text>
             </View>
-            {!!q.author?.name && <Text style={s.body}>Host · {q.author.name}</Text>}
+            {q.author && (live ? <ProfileLink key={q.author.id} id={q.author.id} label={"Host · " + (q.author.name || "Member")} /> : <Text style={s.body}>Host · {q.author.name}</Text>)}
+            {live && <RequestInfo key={requests.uid + q.id} quest={q} reload={detail.retry} />}
             {!!q.author?.bio && <Text style={s.muted}>{q.author.bio}</Text>}
           </View>
         )}
@@ -200,7 +205,7 @@ export default function Activity() {
           {others.length ? <Rail items={others} /> : <Text style={[s.muted, { marginHorizontal: 20 }]}>No similar quests yet.</Text>}
         </View>
       </ScrollView>
-      {joined && !season && !room && (
+      {!live && joined && !season && !room && (
         <Pressable
           accessibilityRole="button"
           onPress={() => {
@@ -236,7 +241,9 @@ export default function Activity() {
             {likeCount(q)}
           </Text>
         </Pressable>
-        {room ? (
+        {live ? (
+          <RequestButtons key={requests.uid + q.id} quest={q} reload={detail.retry} />
+        ) : room ? (
           <Pressable
             accessibilityRole="button"
             style={[s.button, { flex: 1 }]}
@@ -301,7 +308,7 @@ export default function Activity() {
           </Pressable>
         )}
       </View>
-      {request && (
+      {!live && request && (
         <Dialog maxWidth={330} close={() => setRequest(false)}>
           <Text
             style={[s.title, { fontFamily: "PoppinsSemiBold", fontSize: 22 }]}

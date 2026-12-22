@@ -1,3 +1,6 @@
+import { Inbox, RequestStatus, openInbox } from "@/components/explore/requests";
+import { useRefreshRequests } from "@/components/explore/use-requests";
+import { labels } from "@/lib/requests";
 import { todayAt, type Listing } from "@/components/create/model";
 import { useState } from "react";
 import { Image } from "expo-image";
@@ -46,26 +49,41 @@ function Empty({ message }: { message: string }) {
   );
 }
 export default function MyQuests() {
-  const liked = useLocalSearchParams<{ view?: string }>().view === "liked";
-  const { quests, likes, savedQuests, likeStatus, active, entries, selectedMonth, chat, listings, hosted } =
+  const { view } = useLocalSearchParams<{ view?: string }>();
+  const liked = view === "liked";
+  const { requests, quests, likes, savedQuests, likeStatus, active, entries, selectedMonth, chat, listings, hosted } =
     useQuests();
   const { bottom } = useSafeAreaInsets();
   const [tab, setTab] = useState(0);
+  useRefreshRequests(requests, !liked);
+  const live = !!requests.uid;
+  if (view === "requests") return (
+    <View style={v.root}>
+      <Header title="Requests" back={() => router.canGoBack() ? router.back() : router.replace("/profile")} />
+      <ScrollView contentContainerStyle={v.pad}>
+        {live ? <Inbox key={requests.uid} /> : <Text style={s.muted}>{requests.uid === null ? "Sign in to manage requests." : "Loading…"}</Text>}
+      </ScrollView>
+    </View>
+  );
   const available = new Map<string, Listing>();
   for (const q of [...savedQuests, ...listings]) available.set(q.id, q);
   const favorites = [...likes].reverse().flatMap(id => available.get(id) ?? []);
-  const cards = liked ? favorites : hosted;
+  const cards = liked ? favorites : [
+    ...hosted,
+    ...requests.hosted.filter(q => !hosted.some(item => item.serverId === Number(q.id))),
+  ];
   const today = new Date().getMonth();
   const rank = (m: number) =>
     m === selectedMonth ? -1 : m >= today ? m - today : 11 - m;
   const groups = new Map<number, Quest[]>();
   const records = new Map(entries.map((entry) => [entry.quest.id, entry]));
-  for (const q of quests) {
+  const applied = live && tab === 1;
+  for (const q of applied ? requests.sent.map(row => row.quest) : quests) {
     const entry = records.get(q.id);
     if (
       tab === 2 ||
       (tab === 0) !== (q.type === "Season") ||
-      (!entry && !active.includes(q.id))
+      (!applied && !entry && !active.includes(q.id))
     )
       continue;
     const month = entry
@@ -108,8 +126,10 @@ export default function MyQuests() {
         key={tab}
         contentContainerStyle={[v.pad, { paddingBottom: bottom + 24 }]}
       >
+        {!liked && live && tab === 2 && <Action title={"Received requests · " + requests.inbox.length} secondary press={openInbox} />}
+        {!liked && live && tab !== 0 && <RequestStatus />}
         {liked && <LikeStatus showLoading />}
-        {liked && likeStatus !== "ready" ? null : liked || tab === 2 ? (
+        {(!liked && live && tab !== 0 && requests.phase !== "ready") || (liked && likeStatus !== "ready") ? null : liked || tab === 2 ? (
           cards.length ? (
             <View
               style={{
@@ -142,7 +162,8 @@ export default function MyQuests() {
                 <Text style={s.title}>{months[month]}</Text>
                 {items.map((q) => {
                   const record = records.get(q.id);
-                  const status = record
+                  const sent = applied ? requests.sent.find(item => item.quest.id === q.id) : undefined;
+                  const status = sent?.verified ? "Verified" : sent?.status ? labels[sent.status] : record
                     ? "Verified"
                     : ended(q)
                       ? "Ended"

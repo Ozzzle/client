@@ -1,3 +1,4 @@
+import { LiveRoom } from "@/components/chat/live-room";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { Fragment, useState, useRef, useCallback, useEffect } from "react";
@@ -25,9 +26,11 @@ import { c } from "@/styles/chat";
 import { s } from "@/styles/explore";
 
 export default function RoomScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const { chat } = useQuests();
-  const room = chat.rooms[id];
+  const { id, live } = useLocalSearchParams<{ id: string; live?: string }>();
+  const { chat, requests } = useQuests();
+  if (live === "1" && requests.uid && /^[1-9]\d*$/.test(id))
+    return <LiveRoom key={requests.uid + ":" + id} id={id} uid={requests.uid} />;
+  const room = live === "1" ? undefined : chat.rooms[id];
   if (!room?.quest)
     return (
       <View style={[s.screen, c.empty]}>
