@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Dialog } from "@/components/explore/cards";
 import { EditProfile } from "@/components/profile/edit-profile";
 import { Action } from "@/components/explore/flow";
-import { fetchMe, type ServerUser } from "@/lib/api";
+import { fetchCities, fetchMe, type ServerUser } from "@/lib/api";
 import { signOutAll } from "@/lib/auth";
 import { auth } from "@/lib/firebase";
 import { s } from "@/styles/explore";
@@ -80,8 +80,12 @@ function ProfileContent({
     account?.email?.split("@")[0] ||
     (state === "loading" ? "…" : "Guest");
   const photo = profile?.photoUrl || account?.photoURL;
+  const [cities, setCities] = useState<{ id: number; name: string }[]>([]);
+  useEffect(() => {
+    if (profile?.regionId != null) fetchCities().then(setCities).catch(() => setCities([]));
+  }, [profile?.regionId]);
   const fields = [
-    ["Area", profile?.regionId != null ? "Region " + profile.regionId : null],
+    ["Area", profile?.regionId != null ? cities.find(c => c.id === profile.regionId)?.name ?? "Region " + profile.regionId : null],
     ["Bio", profile?.bio],
   ];
   async function leave() {
@@ -213,7 +217,7 @@ function ProfileContent({
         <Dialog close={close}>
           <Text style={s.title}>Log out?</Text>
           <Text style={s.muted}>
-            Your demo activities and likes will be cleared on this device.
+            Your demo activities will be cleared. Your account likes will be kept.
           </Text>
           {error && (
             <Text style={p.warning}>Could not log out. Please try again.</Text>

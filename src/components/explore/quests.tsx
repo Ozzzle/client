@@ -1,5 +1,7 @@
 import { useDemoRooms, phase } from "../chat/rooms";
-import { quests, type Quest } from "./december";
+import { useLikes } from "./use-likes";
+import { useCatalog } from "./catalog";
+import type { Quest } from "./december";
 import type { HostedQuest, Listing } from "../create/model";
 import {
   createContext,
@@ -11,7 +13,7 @@ import {
 
 import type { Entry } from "./verification";
 import { auth } from "@/lib/firebase";
-export { quests, type Quest };
+export type { Quest };
 function usePreview() {
   const chat = useDemoRooms();
   const clearChat = chat.clear;
@@ -21,7 +23,13 @@ function usePreview() {
     chat.accept(q);
   }
   const [hosted, setHosted] = useState<HostedQuest[]>([]);
-  const listings: Listing[] = [...hosted, ...quests];
+  const catalog = useCatalog();
+  const favorites = useLikes();
+  const quests = catalog.quests.map(q => ({ ...q, likes: favorites.likeCount(q) }));
+  const listings: Listing[] = [
+    ...hosted,
+    ...quests.filter(q => !hosted.some(h => h.serverId === Number(q.id))),
+  ];
   function publish(post: HostedQuest) {
     setHosted((old) => [post, ...old]);
   }
@@ -32,7 +40,6 @@ function usePreview() {
   function setMonth(month: number, year = new Date().getFullYear()) {
     setPeriod(new Date(year, month, 1));
   }
-  const [likes, setLikes] = useState<string[]>([]);
   const [active, setActive] = useState<string[]>([]);
   useEffect(
     () =>
@@ -40,7 +47,6 @@ function usePreview() {
         clearChat();
         setHosted([]);
         setEntries([]);
-        setLikes([]);
         setActive([]);
         setMonth(new Date().getMonth());
       }),
@@ -69,6 +75,8 @@ function usePreview() {
   return {
     chat,
     startDemo,
+    catalog,
+    quests,
     hosted,
     listings,
     publish,
@@ -77,9 +85,8 @@ function usePreview() {
     selectedMonth,
     selectedYear,
     setMonth,
-    likes,
+    ...favorites,
     active,
-    like: (id: string) => setLikes((old) => toggle(old, id)),
     join: (id: string) => setActive((old) => toggle(old, id)),
   };
 }

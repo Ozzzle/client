@@ -1,4 +1,4 @@
-import { deleteAccount, fetchMe, saveProfile } from "@/lib/api";
+import { deleteAccount, fetchCities, fetchMe, saveProfile } from "@/lib/api";
 import { auth } from "@/lib/firebase";
 import { signInGoogle, signOutGoogle } from "@/lib/google-sign-in";
 import {
@@ -37,6 +37,10 @@ export async function signInWithGoogle() {
 
 // 회원가입 마지막 단계: (이메일 가입이면 계정 생성 ->) 서버에 프로필 저장
 export async function signUp(data: SignupData) {
+  if (!data.userType || (data.userType === "tourist" && !data.stay))
+    throw new Error("Select your profile type and length of stay.");
+  const city = (await fetchCities()).find(c => c.name === data.area.split(" (")[0]);
+  if (!city) throw new Error("Select a supported area.");
   if (!auth.currentUser) {
     await createUserWithEmailAndPassword(
       auth,
@@ -47,7 +51,8 @@ export async function signUp(data: SignupData) {
   await fetchMe(); // 서버에 유저 생성
   await saveProfile({
     type: data.userType === "local" ? "LOCAL" : "TOURIST",
-    stayType:
+    regionId: city.id,
+    stayType: data.userType === "local" ? null :
       data.stay === "under30"
         ? "SHORT"
         : data.stay === "over30"

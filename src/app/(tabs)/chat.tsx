@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Pressable, Text, View, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { quests, useQuests } from "@/components/explore/quests";
+import { useQuests } from "@/components/explore/quests";
 import { clock, shortDate, type Room } from "@/components/chat/rooms";
 import { Avatar } from "@/components/chat/ui";
 import { c } from "@/styles/chat";
@@ -11,14 +11,14 @@ import { s } from "@/styles/explore";
 const last = (room: Room) => room.messages[room.messages.length - 1];
 export default function ChatScreen() {
   const { top, bottom } = useSafeAreaInsets();
-  const { chat, active, startDemo } = useQuests();
+  const { quests, chat, active, startDemo } = useQuests();
   const rooms = Object.values(chat.rooms).sort(
     (a, b) => last(b).time - last(a).time,
   );
   const pending = quests.filter(
     (q) => q.type !== "Season" && active.includes(q.id) && !chat.rooms[q.id],
   );
-  const sample = pending[0] ?? quests.find((q) => q.id === "hosier");
+  const sample = pending[0] ?? quests.find((q) => q.slug === "hosier");
   return (
     <ScrollView
       style={s.screen}

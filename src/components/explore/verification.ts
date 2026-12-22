@@ -44,8 +44,8 @@ const spots: Record<string, [number, number]> = {
   arboretum: [-35.288, 149.069],
   lake: [-35.299, 149.076],
 };
-export function distance(id: string, latitude: number, longitude: number) {
-  const spot = spots[id];
+export function distance(id: string, latitude: number, longitude: number, point?: [number, number]) {
+  const spot = point ?? spots[id];
   if (!spot) throw new Error("No spot");
   const rad = Math.PI / 180;
   const a =

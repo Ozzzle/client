@@ -323,7 +323,7 @@ export function PlacePicker({ value, close, select }: Props) {
           >
             <Text style={[v.note, { marginVertical: 6 }]}>
               {matches.length
-                ? "Australia · Demo places"
+                ? "Australia · Suggested places"
                 : "No matching places. Try a city or state."}
             </Text>
             {matches.map((item) => (
@@ -349,7 +349,7 @@ export function PlacePicker({ value, close, select }: Props) {
                 <View style={{ flex: 1 }}>
                   <Text style={v.label}>{item.name}</Text>
                   <Text style={v.note}>
-                    {item.city} · {item.region}
+                    {item.city} · {item.region}{!item.point && " · Preview only"}
                   </Text>
                 </View>
                 <Image

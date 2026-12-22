@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { s, orange } from "@/styles/explore";
 import { v } from "@/styles/verify";
 import { Badge, Rail } from "../explore/cards";
-import { quests } from "../explore/december";
+import { useQuests } from "../explore/quests";
 import { Footer } from "../explore/flow";
 import {
   formatDay,
@@ -37,6 +37,7 @@ export function HostedDetail({
   const { start } = q.dates;
   const lastDay = verificationDeadline(q.dates);
   const today = todayAt(q.place);
+  const { quests } = useQuests();
   const others = quests.filter((item) => item.region === q.region).slice(0, 3);
   return (
     <View style={v.root}>
@@ -113,7 +114,7 @@ export function HostedDetail({
               style={{ width: 18, height: 18 }}
             />
             <Text style={[v.note, { color: "#885419", flex: 1 }]}>
-              Posted! This demo is only visible to you until you reload.
+              {q.serverId ? "Published! Your quest is public." : "Preview only. This disappears when you reload."}
             </Text>
           </View>
           <Text style={[v.title, { fontSize: 22 }]}>{q.title}</Text>
@@ -239,7 +240,7 @@ export function HostedDetail({
               ? "Verify from " + formatDay(start)
               : today > lastDay
                 ? "Ended"
-                : "Demo · Preview only"}
+                : q.serverId ? "Published" : "Demo · Preview only"}
           </Text>
         </View>
       </Footer>

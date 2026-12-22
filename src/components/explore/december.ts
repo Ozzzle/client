@@ -12,7 +12,15 @@ export type Quest = {
   likes: number;
   tags: string;
   official: string;
-  photo: number;
+  photo: number | string;
+  slug?: string;
+  city?: string;
+  point?: [number, number];
+  radiusM?: number;
+  period?: { start: string; end: string };
+  memberCount?: number;
+  capacity?: number | null;
+  author?: { name: string | null; bio: string | null } | null;
 };
 export const quests: Quest[] = [
   {

@@ -12,8 +12,9 @@ import {
   Keyboard,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card, Dialog, Rail } from "@/components/explore/cards";
-import { quests, useQuests } from "@/components/explore/quests";
+import { Card, Dialog, LikeStatus, Rail } from "@/components/explore/cards";
+import { CatalogStatus } from "@/components/explore/catalog";
+import { useQuests } from "@/components/explore/quests";
 import { s, orange } from "@/styles/explore";
 
 const defaults = { type: "All", area: "All", level: "All", saved: false };
@@ -40,7 +41,7 @@ function findQuests(
     const terms = [
       q.title,
       q.area,
-      "place" in q ? q.place.city : "",
+      "place" in q ? q.place.city : q.city,
       q.region,
       q.type,
       q.level,
@@ -61,7 +62,7 @@ function findQuests(
 }
 export default function QuestScreen() {
   const insets = useSafeAreaInsets();
-  const { likes, listings } = useQuests();
+  const { likes, likeStatus, listings, quests, catalog } = useQuests();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [filters, setFilters] = useState(defaults);
@@ -190,7 +191,9 @@ export default function QuestScreen() {
           paddingBottom: tabClearance(insets.bottom) + 64,
         }}
       >
-        {!filtered ? (
+        <LikeStatus showLoading={filters.saved} />
+        <CatalogStatus catalog={catalog} />
+        {!filtered && quests.length > 0 ? (
           <View style={{ minHeight: 198, marginBottom: 32 }}>
             <Text style={[s.title, { marginHorizontal: 20, marginBottom: 14 }]}>
               Popular activities
@@ -199,7 +202,7 @@ export default function QuestScreen() {
               items={[...quests].sort((a, b) => b.likes - a.likes).slice(0, 3)}
             />
           </View>
-        ) : (
+        ) : filtered && (
           <View style={[s.between, { marginHorizontal: 20, marginBottom: 16 }]}>
             <Text style={s.title}>
               {matches.length} {matches.length === 1 ? "quest" : "quests"}
@@ -226,7 +229,7 @@ export default function QuestScreen() {
           {matches.map((q) => (
             <Card key={q.id} item={q} grid />
           ))}
-          {!matches.length && (
+          {!matches.length && (!filters.saved || likeStatus === "ready") && listings.length > 0 && (
             <View style={[s.empty, { width: "100%" }]}>
               <Text style={s.muted}>No matching quests</Text>
             </View>
@@ -297,6 +300,7 @@ export default function QuestScreen() {
           {options(["All", "Easy", "Moderate", "Challenge"], level, (value) =>
             setDraft({ ...draft, level: value }),
           )}
+          <LikeStatus showLoading />
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: saved }}

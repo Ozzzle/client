@@ -6,6 +6,19 @@ import type { ReactNode } from "react";
 import { badgeColors, s } from "@/styles/explore";
 import { type Quest, useQuests } from "./quests";
 
+export function LikeStatus({ showLoading = false }: { showLoading?: boolean }) {
+  const { likeStatus, retryLikes, guest } = useQuests();
+  if (likeStatus === "error")
+    return (
+      <Pressable accessibilityRole="button" onPress={retryLikes} style={{ padding: 12 }}>
+        <Text style={s.muted}>Couldn’t sync likes. Tap to retry.</Text>
+      </Pressable>
+    );
+  if (!showLoading) return null;
+  if (likeStatus === "loading") return <Text style={s.muted}>Loading likes…</Text>;
+  return guest ? <Text style={s.muted}>Guest likes last for this session only.</Text> : null;
+}
+
 export function Badge({ type }: { type: Quest["type"] }) {
   return (
     <View
@@ -32,7 +45,7 @@ export function Card({
   ended?: boolean;
   large?: boolean;
 }) {
-  const { likes, like } = useQuests();
+  const { likes, like, likeBusy } = useQuests();
   const liked = likes.includes(item.id);
   const date =
     !("host" in item) && item.date.includes(" – ")
@@ -75,6 +88,7 @@ export function Card({
           {item.title}
         </Text>
         <Text style={s.meta}>
+          {"host" in item && !item.serverId ? "Preview · " : ""}
           {ended ? "Ended · " : ""}
           {item.region} · {date}
         </Text>
@@ -91,8 +105,9 @@ export function Card({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={"Like " + item.title}
-            accessibilityState={{ selected: liked }}
             hitSlop={6}
+            disabled={likeBusy(item.id)}
+            accessibilityState={{ selected: liked, busy: likeBusy(item.id) }}
             onPress={() => like(item.id)}
             style={s.heart}
           >
