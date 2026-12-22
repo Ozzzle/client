@@ -1,7 +1,7 @@
 import { Platform } from "react-native";
 import { auth } from "@/lib/firebase";
 
-const API_URL =
+export const API_URL =
   process.env.EXPO_PUBLIC_API_URL ?? "https://ozzzle.yoon-g.cloud";
 
 export type ServerUser = {
@@ -17,7 +17,7 @@ export type ServerUser = {
   regionId: number | null;
 };
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await auth.currentUser?.getIdToken();
   if (!token) throw new Error("로그인이 필요해요");
 
@@ -27,7 +27,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     typeof window !== "undefined" &&
     ["localhost", "127.0.0.1"].includes(window.location.hostname) &&
     API_URL === "https://ozzzle.yoon-g.cloud";
-  const base = localWeb ? "/__ozzzle" : API_URL;
+  const base = localWeb && (path === "/auth/me" || path === "/users/me") ? "/__ozzzle" : API_URL;
   const response = await fetch(`${base}${path}`, {
     ...init,
     headers: {
@@ -47,7 +47,7 @@ export function fetchMe() {
 }
 
 export function saveProfile(
-  profile: Partial<Pick<ServerUser, "type" | "stayType" | "name" | "bio">>,
+  profile: Partial<Pick<ServerUser, "type" | "stayType" | "name" | "bio" | "regionId">>,
 ) {
   return request<ServerUser>("/users/me", {
     method: "PATCH",
@@ -57,4 +57,11 @@ export function saveProfile(
 
 export function deleteAccount() {
   return request<{ ok: true }>("/users/me", { method: "DELETE" });
+}
+
+export async function fetchCities() {
+  const response = await fetch(API_URL + "/regions");
+  if (!response.ok) throw new Error("Could not load areas. Try again.");
+  const states: { children: { id: number; name: string }[] }[] = await response.json();
+  return states.flatMap(state => state.children);
 }

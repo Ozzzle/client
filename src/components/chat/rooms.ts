@@ -43,7 +43,7 @@ export function phase(room: Room, now: number) {
 }
 // Choose a demo meeting date inside the December fixture.
 function openRoom(quest: Quest, now: number): Room {
-  const market = quest.id === "market";
+  const market = quest.slug === "market";
   const day = new Date(
     Math.min(
       +new Date(2026, 11, 31),

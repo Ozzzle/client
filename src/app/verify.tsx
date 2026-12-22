@@ -16,7 +16,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { quests, useQuests } from "@/components/explore/quests";
+import { useQuests } from "@/components/explore/quests";
 import { distance } from "@/components/explore/verification";
 import { PhotoEditor, Framed, frame } from "@/components/explore/photo-editor";
 import {
@@ -34,7 +34,7 @@ import { v } from "@/styles/verify";
 type Stage = "start" | "fit" | "note" | "checking";
 export default function Verify() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { entries, active, complete, chat } = useQuests();
+  const { quests, entries, active, complete, chat } = useQuests();
   const q = quests.find((x) => x.id === id);
   const [month] = useState(() => monthName(Date.now()));
   const [stage, setStage] = useState<Stage>("start");
@@ -98,7 +98,7 @@ export default function Verify() {
   const quest = q;
   const { aspect, mask } = frame(q.region);
 
-  const far = location !== undefined && location.metres > 500;
+  const far = location !== undefined && location.metres > (quest.radiusM ?? 500);
   function startFit(source: string | number, ratio: number, sample: boolean) {
     setPhoto(source);
     setCrop({ ...centered, ratio: ratio / aspect });
@@ -144,11 +144,11 @@ export default function Verify() {
         .slice(0, 10)
         .replaceAll(":", "-");
       if (!demo && /^\d{4}-\d{2}-\d{2}$/.test(taken)) {
-        const [from, until] = period(quest.id);
+        const [from, until] = quest.period ? [quest.period.start, quest.period.end] : period(quest.id);
         if (
           taken < from ||
           taken > until ||
-          (quest.id === "rfds" && taken === "2026-12-25")
+          (quest.slug === "rfds" && taken === "2026-12-25")
         ) {
           setWrongDate(true);
           return;
@@ -179,7 +179,7 @@ export default function Verify() {
         return;
       }
       setLocation({
-        metres: distance(quest.id, coords.latitude, coords.longitude),
+        metres: distance(quest.id, coords.latitude, coords.longitude, quest.point),
         time: Date.now(),
       });
     } catch {
@@ -200,7 +200,7 @@ export default function Verify() {
       if (!mounted.current) return;
       if (!loaded.width || !loaded.height) throw new Error();
       if (!demo && (!location || far || Date.now() - location.time > 120000)) {
-        setError("Check your location within 500 m before verifying.");
+        setError(`Check your location within ${quest.radiusM ?? 500} m before verifying.`);
         setStage("note");
         return;
       }
@@ -326,7 +326,7 @@ export default function Verify() {
                 <Text style={v.note}>
                   {!demo && location && !far
                     ? "You’re close enough to verify"
-                    : "Within 500 m of the quest spot"}
+                    : `Within ${quest.radiusM ?? 500} m of the quest spot`}
                 </Text>
               </View>
               {!demo && <Text style={v.title}>↻</Text>}
@@ -429,7 +429,7 @@ export default function Verify() {
                     : location && !far
                       ? "Location confirmed · Recheck"
                       : far
-                        ? "Outside 500 m · Retry"
+                        ? `Outside ${quest.radiusM ?? 500} m · Retry`
                         : "Check my location"}
                 </Text>
               </Pressable>

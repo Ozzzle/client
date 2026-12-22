@@ -71,7 +71,7 @@ function Conversation({ room }: { room: Room }) {
       : Math.max(0, nextMessage - 1);
   const state = entry ? "verified" : phase(room, now);
   const canVerify = state === "today" || state === "after";
-  const place = places[q.id] + ", " + q.region;
+  const place = (q.area || places[q.slug ?? q.id]) + ", " + q.region;
   const expiry = shortDate(room.until - 1);
   const detail = () => {
     setPanel(null);

@@ -8,14 +8,15 @@ import { useCallback, useRef, useState } from "react";
 import { Pressable, ScrollView, View, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Dialog, More } from "@/components/explore/cards";
-import { quests, useQuests } from "@/components/explore/quests";
+import { CatalogStatus } from "@/components/explore/catalog";
+import { useQuests } from "@/components/explore/quests";
 import { badgeColors, s } from "@/styles/explore";
 
 import { h } from "@/styles/home";
 import { MonthSheet, months } from "@/components/explore/month-sheet";
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { entries, selectedMonth, selectedYear: year } = useQuests();
+  const { quests, catalog, entries, selectedMonth, selectedYear: year } = useQuests();
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const latest = entries[0]?.time;
   const lastSeen = useRef(latest);
@@ -163,6 +164,7 @@ export default function HomeScreen() {
           <Text style={s.title}>Popular activities</Text>
           <More label="See all" onPress={() => router.push("/quest")} />
         </View>
+        <CatalogStatus catalog={catalog} />
         <View style={{ flexDirection: "row", paddingHorizontal: 20, gap: 10 }}>
           {[...quests]
             .sort((a, b) => b.likes - a.likes)

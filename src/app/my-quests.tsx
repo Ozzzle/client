@@ -4,9 +4,9 @@ import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { View, Text, Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { quests, useQuests, type Quest } from "@/components/explore/quests";
+import { useQuests, type Quest } from "@/components/explore/quests";
 import { Action, Header } from "@/components/explore/flow";
-import { Card } from "@/components/explore/cards";
+import { Card, LikeStatus } from "@/components/explore/cards";
 import { s, orange } from "@/styles/explore";
 import { v } from "@/styles/verify";
 
@@ -23,6 +23,7 @@ const months =
 // The December preview includes an event starting in November and another ending in January.
 function ended(q: Listing) {
   if ("host" in q) return q.dates.end < todayAt(q.place);
+  if (q.period) return q.period.end < todayAt();
   const lastDay: Record<string, number> = {
     lights: 27,
     harbour: 26,
@@ -46,17 +47,13 @@ function Empty({ message }: { message: string }) {
 }
 export default function MyQuests() {
   const liked = useLocalSearchParams<{ view?: string }>().view === "liked";
-  const { likes, active, entries, selectedMonth, chat, listings, hosted } =
+  const { quests, likes, savedQuests, likeStatus, active, entries, selectedMonth, chat, listings, hosted } =
     useQuests();
   const { bottom } = useSafeAreaInsets();
   const [tab, setTab] = useState(0);
-  // Keep unliked cards available to undo until the list is reopened.
-  const [initialLikes] = useState(() => [...likes].reverse());
-  const ids = [
-    ...likes.filter((id) => !initialLikes.includes(id)).reverse(),
-    ...initialLikes,
-  ];
-  const favorites = ids.flatMap((id) => listings.filter((q) => q.id === id));
+  const available = new Map<string, Listing>();
+  for (const q of [...savedQuests, ...listings]) available.set(q.id, q);
+  const favorites = [...likes].reverse().flatMap(id => available.get(id) ?? []);
   const cards = liked ? favorites : hosted;
   const today = new Date().getMonth();
   const rank = (m: number) =>
@@ -73,7 +70,7 @@ export default function MyQuests() {
       continue;
     const month = entry
       ? new Date(entry.time).getMonth()
-      : q.id === "lights"
+      : q.period ? Number(q.period.start.slice(5, 7)) - 1 : q.id === "lights"
         ? 10
         : 11;
     groups.set(month, [...(groups.get(month) ?? []), q]);
@@ -111,7 +108,8 @@ export default function MyQuests() {
         key={tab}
         contentContainerStyle={[v.pad, { paddingBottom: bottom + 24 }]}
       >
-        {liked || tab === 2 ? (
+        {liked && <LikeStatus showLoading />}
+        {liked && likeStatus !== "ready" ? null : liked || tab === 2 ? (
           cards.length ? (
             <View
               style={{

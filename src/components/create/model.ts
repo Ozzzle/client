@@ -12,38 +12,39 @@ const timeZones = {
 };
 
 export type Place = {
+  point?: [number, number];
   name: string;
   city: string;
   region: keyof typeof timeZones;
 };
 
-// Public places for the local preview. Do not send the user's searches or GPS to a geocoder.
+// Approximate points from the quest catalogue. Unmapped venues are preview-only. Do not send the user's searches or GPS to a geocoder.
 export const places: Place[] = [
   { name: "Yarra Trail", city: "Richmond, Melbourne", region: "VIC" },
-  { name: "Hosier Lane", city: "Melbourne", region: "VIC" },
-  { name: "Brighton Bathing Boxes", city: "Melbourne", region: "VIC" },
+  { name: "Hosier Lane", point: [-37.8168, 144.9693], city: "Melbourne", region: "VIC" },
+  { name: "Brighton Bathing Boxes", point: [-37.9178, 144.9866], city: "Melbourne", region: "VIC" },
   { name: "Fitzroy Gardens", city: "Melbourne", region: "VIC" },
-  { name: "Sydney Opera House", city: "Sydney", region: "NSW" },
-  { name: "Bondi Beach", city: "Sydney", region: "NSW" },
-  { name: "Manly Wharf", city: "Sydney", region: "NSW" },
-  { name: "South Bank Parklands", city: "Brisbane", region: "QLD" },
-  { name: "New Farm Park", city: "Brisbane", region: "QLD" },
-  { name: "Mount Coot-tha Lookout", city: "Brisbane", region: "QLD" },
-  { name: "Kings Park", city: "Perth", region: "WA" },
+  { name: "Sydney Opera House", point: [-33.8568, 151.2153], city: "Sydney", region: "NSW" },
+  { name: "Bondi Beach", point: [-33.8908, 151.2743], city: "Sydney", region: "NSW" },
+  { name: "Manly Wharf", point: [-33.8, 151.284], city: "Sydney", region: "NSW" },
+  { name: "South Bank Parklands", point: [-27.4748, 153.02], city: "Brisbane", region: "QLD" },
+  { name: "New Farm Park", point: [-27.4705, 153.0521], city: "Brisbane", region: "QLD" },
+  { name: "Mount Coot-tha Lookout", point: [-27.4857, 152.9594], city: "Brisbane", region: "QLD" },
+  { name: "Kings Park", point: [-31.961, 115.843], city: "Perth", region: "WA" },
   { name: "Elizabeth Quay", city: "Perth", region: "WA" },
   { name: "Thomson Bay", city: "Rottnest Island", region: "WA" },
-  { name: "Adelaide Central Market", city: "Adelaide", region: "SA" },
-  { name: "Glenelg Beach", city: "Adelaide", region: "SA" },
-  { name: "Mount Lofty Summit", city: "Adelaide Hills", region: "SA" },
-  { name: "Salamanca Place", city: "Hobart", region: "TAS" },
-  { name: "Princes Wharf No. 1", city: "Hobart", region: "TAS" },
+  { name: "Adelaide Central Market", point: [-34.9297, 138.5973], city: "Adelaide", region: "SA" },
+  { name: "Glenelg Beach", point: [-34.98, 138.51], city: "Adelaide", region: "SA" },
+  { name: "Mount Lofty Summit", point: [-34.974, 138.71], city: "Adelaide Hills", region: "SA" },
+  { name: "Salamanca Place", point: [-42.886, 147.331], city: "Hobart", region: "TAS" },
+  { name: "Princes Wharf No. 1", point: [-42.887, 147.334], city: "Hobart", region: "TAS" },
   { name: "Wineglass Bay Lookout", city: "Freycinet", region: "TAS" },
   { name: "Darwin Waterfront", city: "Darwin", region: "NT" },
-  { name: "George Brown Darwin Botanic Gardens", city: "Darwin", region: "NT" },
-  { name: "Stokes Hill Wharf", city: "Darwin", region: "NT" },
-  { name: "National Carillon", city: "Canberra", region: "ACT" },
-  { name: "National Arboretum", city: "Canberra", region: "ACT" },
-  { name: "Lake Burley Griffin", city: "Canberra", region: "ACT" },
+  { name: "George Brown Darwin Botanic Gardens", point: [-12.443, 130.833], city: "Darwin", region: "NT" },
+  { name: "Stokes Hill Wharf", point: [-12.471, 130.85], city: "Darwin", region: "NT" },
+  { name: "National Carillon", point: [-35.299, 149.142], city: "Canberra", region: "ACT" },
+  { name: "National Arboretum", point: [-35.288, 149.069], city: "Canberra", region: "ACT" },
+  { name: "Lake Burley Griffin", point: [-35.299, 149.076], city: "Canberra", region: "ACT" },
 ];
 
 export const categories = ["Nature", "Festival", "Food", "Culture"] as const;
@@ -73,6 +74,7 @@ export const initialDraft: Draft = {
 export type Host = { type: "Tourist" | "Local"; name: string; bio: string };
 export type HostedQuest = Omit<Quest, "type" | "official" | "photo"> &
   Venue & {
+    serverId?: number;
     host: Host;
     type: Host["type"];
     dates: QuestDates;

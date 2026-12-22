@@ -4,8 +4,9 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, ScrollView, View, Text } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Badge, Dialog, More, Rail } from "@/components/explore/cards";
-import { quests, useQuests } from "@/components/explore/quests";
+import { Badge, Dialog, LikeStatus, More, Rail } from "@/components/explore/cards";
+import { CatalogStatus, useCatalog } from "@/components/explore/catalog";
+import { useQuests } from "@/components/explore/quests";
 import { s, orange } from "@/styles/explore";
 
 const rules = [
@@ -23,8 +24,9 @@ export default function Activity() {
     id: string;
     fromChat?: string;
   }>();
-  const q = quests.find((item) => item.id === id);
-  const { hosted, entries, likes, active, join, like, chat, startDemo } =
+  const detail = useCatalog(id ?? "");
+  const q = detail.quests[0];
+  const { quests, hosted, entries, likes, guest, likeBusy, likeCount, active, join, like, chat, startDemo } =
     useQuests();
   const [request, setRequest] = useState(false);
   const insets = useSafeAreaInsets();
@@ -33,7 +35,7 @@ export default function Activity() {
   if (!q)
     return (
       <View style={[s.screen, { justifyContent: "center", padding: 20 }]}>
-        <Text style={s.title}>Quest unavailable</Text>
+        <CatalogStatus catalog={detail} detail />
         <More label="Back" onPress={back} />
       </View>
     );
@@ -127,13 +129,14 @@ export default function Activity() {
             {q.title}
           </Text>
           <Text style={s.body}>{q.description}</Text>
+          <Text style={s.muted}>{guest ? "Demo · Likes and participation last for this session only." : "Demo · Participation lasts for this session only."}</Text>
           <View style={s.row}>
             <Image
               source={require("@/assets/images/explore/pin.svg")}
               style={{ width: 20, height: 20 }}
             />
             <Text style={s.muted}>
-              {q.area} ({q.region}) · 500m radius
+              {[q.area, q.city].filter((v, i, arr) => arr.indexOf(v) === i).join(", ")} ({q.region}) · {q.radiusM}m radius
             </Text>
           </View>
           <View style={s.row}>
@@ -149,21 +152,21 @@ export default function Activity() {
             How to verify
           </Text>
           <Text style={s.body}>{q.proof}</Text>
-          <Pressable
+          {!!q.official && <Pressable
             accessibilityRole="link"
             onPress={() => Linking.openURL(q.official)}
           >
             <Text style={[s.body, { textDecorationLine: "underline" }]}>
               Official visitor guide ↗
             </Text>
-          </Pressable>
+          </Pressable>}
           {rules.map((rule) => (
             <View style={[s.row, { gap: 10 }]} key={rule}>
               <Image
                 source={require("@/assets/images/explore/dot.svg")}
                 style={{ width: 4, height: 4 }}
               />
-              <Text style={[s.muted, { flex: 1 }]}>{rule}</Text>
+              <Text style={[s.muted, { flex: 1 }]}>{rule.replace("500m", q.radiusM + "m")}</Text>
             </View>
           ))}
         </View>
@@ -171,51 +174,12 @@ export default function Activity() {
           <View style={[s.section, { marginTop: 36, gap: 10 }]}>
             <View style={s.between}>
               <Text style={s.title}>Members</Text>
-              <Text style={s.muted}>{room ? "3/4" : "2/4"}</Text>
+              <Text style={s.muted}>
+                {q.memberCount ?? 0}{q.capacity != null ? " / " + q.capacity : ""} joined
+              </Text>
             </View>
-            {(room ? ["Sadie", "David", "You"] : ["Sadie", "David"]).map(
-              (name, i) => (
-                <View key={name} style={[s.row, { gap: 8 }]}>
-                  <View
-                    style={{
-                      width: 58,
-                      height: 58,
-                      borderRadius: 29,
-                      backgroundColor: "#aaa",
-                    }}
-                  >
-                    {i === 0 && (
-                      <Text
-                        style={{
-                          position: "absolute",
-                          bottom: 0,
-                          right: 0,
-                          backgroundColor: orange,
-                          color: "white",
-                          borderRadius: 10,
-                          width: 20,
-                          lineHeight: 20,
-                          textAlign: "center",
-                        }}
-                      >
-                        H
-                      </Text>
-                    )}
-                  </View>
-                  <View>
-                    <Text style={[s.body, { fontFamily: "InterMedium" }]}>
-                      {name}{" "}
-                      <Text style={{ fontSize: 13, color: orange }}>
-                        {i === 0 ? q.type : i === 1 ? "Local" : ""}
-                      </Text>
-                    </Text>
-                    <Text style={s.body}>
-                      {i === 2 ? "Joined · Demo" : "Hello! I’m " + name + "."}
-                    </Text>
-                  </View>
-                </View>
-              ),
-            )}
+            {!!q.author?.name && <Text style={s.body}>Host · {q.author.name}</Text>}
+            {!!q.author?.bio && <Text style={s.muted}>{q.author.bio}</Text>}
           </View>
         )}
         <View
@@ -233,7 +197,7 @@ export default function Activity() {
               onPress={() => router.dismissTo("/quest")}
             />
           </View>
-          <Rail items={others} />
+          {others.length ? <Rail items={others} /> : <Text style={[s.muted, { marginHorizontal: 20 }]}>No similar quests yet.</Text>}
         </View>
       </ScrollView>
       {joined && !season && !room && (
@@ -250,11 +214,13 @@ export default function Activity() {
           </Text>
         </Pressable>
       )}
+      <LikeStatus />
       <View style={[s.footer, { paddingHorizontal: 24, paddingBottom: insets.bottom + 16 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Like quest"
-          accessibilityState={{ selected: liked }}
+          disabled={likeBusy(q.id)}
+          accessibilityState={{ selected: liked, busy: likeBusy(q.id) }}
           onPress={() => like(q.id)}
           style={{ width: 44, alignItems: "center" }}
         >
@@ -267,7 +233,7 @@ export default function Activity() {
             style={{ width: 28, height: 28 }}
           />
           <Text style={[s.body, { fontSize: 14, lineHeight: 20 }]}>
-            {q.likes + Number(liked)}
+            {likeCount(q)}
           </Text>
         </Pressable>
         {room ? (
@@ -343,7 +309,7 @@ export default function Activity() {
             Send request?
           </Text>
           <Text style={[s.body, { fontFamily: "InterMedium" }]}>
-            A group chat opens once the host accepts.
+            Demo only. No request will be sent to the host.
           </Text>
           <Text style={s.muted}>
             Auto-declined if no reply within 48 hours.

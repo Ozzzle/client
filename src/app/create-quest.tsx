@@ -31,6 +31,7 @@ import {
   type Draft,
   type Host,
 } from "@/components/create/model";
+import { createQuest, isPickedPhoto } from "@/lib/create-quest";
 import { fetchMe } from "@/lib/api";
 import { auth } from "@/lib/firebase";
 import { c, hint } from "@/styles/create";
@@ -110,7 +111,7 @@ function SelectField({
 }
 const demoHost: Host = { name: "You", bio: "", type: "Tourist" };
 function useHost() {
-  const [host, setHost] = useState(demoHost);
+  const [host, setHost] = useState<Host & { uid?: string }>(demoHost);
   useEffect(() => {
     let current = true;
     const stop = auth.onAuthStateChanged((user) => {
@@ -120,6 +121,7 @@ function useHost() {
         .then(({ user: profile }) => {
           if (current && auth.currentUser?.uid === user.uid && profile.type) {
             setHost({
+              uid: user.uid,
               type: profile.type === "LOCAL" ? "Local" : "Tourist",
               name: profile.name || "You",
               bio: profile.bio || "",
@@ -158,7 +160,19 @@ export default function CreateQuest() {
     level,
   } = draft;
   const today = todayAt(venue?.place);
-  const valid = canPost(draft, today);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const valid = !busy && canPost(draft, today);
+  // Upload storage is on hold until the server supports photo hosting.
+  const previewReason = process.env.EXPO_PUBLIC_ENABLE_QUEST_UPLOADS !== "true"
+    ? "Photo uploads are on hold. Preview only, visible on this device."
+    : !host.uid
+    ? "Sign in with a completed profile to publish."
+    : venue && !venue.place.point
+      ? "This place is preview only. Choose a mapped place to publish."
+      : photos.some(photo => !isPickedPhoto(photo))
+        ? "Replace demo photos with your own to publish."
+        : "";
   const dirty = !!(
     title ||
     description ||
@@ -171,19 +185,38 @@ export default function CreateQuest() {
     level !== initialDraft.level
   );
   function update(patch: Partial<Draft>) {
+    setError("");
     setDraft((old) => ({ ...old, ...patch }));
   }
   const allowExit = usePreventRemove(dirty, ({ repeat }) =>
-    setDiscard(() => repeat),
+    posting.current ? undefined : setDiscard(() => repeat),
   );
-  function post() {
+  async function post(live: boolean) {
     if (posting.current) return;
-    const quest = buildQuest(draft, host);
+    let quest = buildQuest(draft, host);
     if (!quest) {
       if (dates && dates.start < todayAt(venue?.place)) setDateError(true);
       return;
     }
+    if (live && (!host.uid || previewReason)) return;
     posting.current = true;
+    if (live && host.uid) {
+      setBusy(true);
+      setError("");
+      try {
+        quest = await createQuest(quest, draft, host.uid);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Posting failed. Try again.");
+        posting.current = false;
+        setBusy(false);
+        return;
+      }
+      if (auth.currentUser?.uid !== host.uid) {
+        allowExit();
+        router.replace("/quest");
+        return;
+      }
+    }
     setDraft(initialDraft);
     allowExit();
     publish(quest);
@@ -233,6 +266,7 @@ export default function CreateQuest() {
         }
       />
       <ScrollView
+        pointerEvents={busy ? "none" : "auto"}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -349,7 +383,7 @@ export default function CreateQuest() {
           choose={(item) => update({ level: item })}
         />
         <Text style={[v.note, { marginTop: 18, fontSize: 13 }]}>
-          Demo · Posting as {host.type}. Only visible here until you reload.
+          {previewReason || "Publishing makes this quest and its photos public. Preview stays on this device."}
         </Text>
       </ScrollView>
       <View
@@ -359,11 +393,17 @@ export default function CreateQuest() {
         }}
       >
         <Footer>
+          {!!error && <Text accessibilityRole="alert" style={c.error}>{error}</Text>}
+          {!previewReason && !busy && (
+            <Pressable accessibilityRole="button" disabled={!valid} onPress={() => post(false)}>
+              <Text style={[v.note, { textAlign: "center", paddingVertical: 6 }]}>Preview only</Text>
+            </Pressable>
+          )}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: !valid }}
             disabled={!valid}
-            onPress={post}
+            onPress={() => post(!previewReason)}
             style={({ pressed }) => [
               v.button,
               !valid && { backgroundColor: "#f1efeb" },
@@ -373,7 +413,7 @@ export default function CreateQuest() {
             <Text
               style={[s.btnText, !valid && { fontSize: 16, color: "#8f8a82" }]}
             >
-              Post quest
+              {busy ? "Publishing…" : previewReason ? "Preview only" : "Publish publicly"}
             </Text>
           </Pressable>
         </Footer>
